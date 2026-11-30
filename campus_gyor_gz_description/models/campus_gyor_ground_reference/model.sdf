@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!-- campus_gyor_ground with the Science Park II simulator's full ground colouring
+     (scripts/generate_ground_colour.py without --simple): roads, paths, plazas, parking areas
+     and green areas as the simulator paints them - a reference for the lanelet road model.
+     Same collision as campus_gyor_ground; the meshes live in that model.
+     Used by the launch files with ground_texture_simple:=false. -->
+<sdf version="1.9">
+  <model name="campus_gyor_ground_reference">
+    <static>true</static>
+    <link name="ground_link">
+      <collision name="collision">
+        <geometry>
+          <mesh><uri>model://campus_gyor_ground/meshes/ground.obj</uri></mesh>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>1.0</mu><mu2>1.0</mu2></ode>
+          </friction>
+        </surface>
+      </collision>
+      <visual name="visual">
+        <cast_shadows>false</cast_shadows>
+        <geometry>
+          <mesh><uri>model://campus_gyor_ground/meshes/ground_colour.obj</uri></mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

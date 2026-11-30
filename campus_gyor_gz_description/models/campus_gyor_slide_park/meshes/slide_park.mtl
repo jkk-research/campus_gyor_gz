@@ -1,0 +1,161 @@
+# Raba Quelle slide park, colours of the Science Park II simulator (generate_slide_park.py)
+newmtl c_2ea35a
+Ka 0.166 0.588 0.325
+Kd 0.166 0.588 0.325
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_3b82c4
+Ka 0.213 0.469 0.707
+Kd 0.213 0.469 0.707
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_3cc46e
+Ka 0.216 0.707 0.397
+Kd 0.216 0.707 0.397
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_5b62b8
+Ka 0.328 0.354 0.664
+Kd 0.328 0.354 0.664
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_62c6dc
+Ka 0.354 0.714 0.794
+Kd 0.354 0.714 0.794
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_8a90d8
+Ka 0.498 0.520 0.779
+Kd 0.498 0.520 0.779
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_93d6e6
+Ka 0.530 0.772 0.830
+Kd 0.530 0.772 0.830
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_a3a8ad
+Ka 0.588 0.606 0.624
+Kd 0.588 0.606 0.624
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_b9bec3
+Ka 0.667 0.685 0.704
+Kd 0.667 0.685 0.704
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_c5cace
+Ka 0.711 0.729 0.743
+Kd 0.711 0.729 0.743
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_cfd3d6
+Ka 0.747 0.761 0.772
+Kd 0.747 0.761 0.772
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_d6d3cb
+Ka 0.772 0.761 0.732
+Kd 0.772 0.761 0.732
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_e2d7b6
+Ka 0.815 0.776 0.657
+Kd 0.815 0.776 0.657
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_e4572e
+Ka 0.823 0.314 0.166
+Kd 0.823 0.314 0.166
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_e4dccb
+Ka 0.823 0.794 0.732
+Kd 0.823 0.794 0.732
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_e6dfcf
+Ka 0.830 0.805 0.747
+Kd 0.830 0.805 0.747
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_efe6c9
+Ka 0.862 0.830 0.725
+Kd 0.862 0.830 0.725
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_f29a2e
+Ka 0.873 0.556 0.166
+Kd 0.873 0.556 0.166
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_f2c230
+Ka 0.873 0.700 0.173
+Kd 0.873 0.700 0.173
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl c_f4f5f6
+Ka 0.880 0.884 0.888
+Kd 0.880 0.884 0.888
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+

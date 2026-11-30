@@ -1,0 +1,12 @@
+# Similarity transform image pixel (u right, v down) -> map frame (x, y) [m]
+#   x = a*u + b*v + tx
+#   y = b*u - a*v + ty
+# fitted on the centres of three roundabouts (residual < 0.4 m):
+#   image (768.5, 260) -> map (93, 12)
+#   image (672, 409)   -> map (-15, -170)
+#   image (423.5, 682.5) -> map (-300, -509)
+# scale 1.1967 m/px, rotation 2.21 deg
+a: 1.19584986
+b: 0.04610727
+tx: -837.7927
+ty: 287.7490

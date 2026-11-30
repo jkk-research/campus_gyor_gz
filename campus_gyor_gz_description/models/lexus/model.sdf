@@ -1,0 +1,142 @@
+<?xml version="1.0"?>
+<!-- Lexus RX450h (JKK lexus3), coloured mesh from jkk-research/lexus3_vehicle_launch (Apache-2.0),
+     texture colours baked into materials by scripts/convert_lexus3_mesh.py.
+     Model origin = base_link = rear axle centre (as lexus3/base_link in the JKK TF tree), x forward, z up.
+     Drive it with geometry_msgs/Twist on /lexus/cmd_vel (Ackermann steering). -->
+<sdf version="1.9">
+  <model name="lexus">
+    <link name="base_link">
+      <inertial>
+        <pose>1.395 0 0.25 0 0 0</pose>
+        <mass>2100.0</mass>
+        <inertia><ixx>955.4</ixx><iyy>4457.1</iyy><izz>4765.2</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <visual name="body">
+        <!-- the lexus3 mesh frame is on the ground below the rear axle; this base_link is at axle height -->
+        <pose>0 0 -0.345 0 0 0</pose>
+        <geometry><mesh><uri>model://lexus/meshes/lexus3.obj</uri></mesh></geometry>
+      </visual>
+      <collision name="body_collision">
+        <pose>1.370 0 0.540 0 0 0</pose>
+        <geometry><box><size>4.86 1.90 1.36</size></box></geometry>
+      </collision>
+    </link>
+
+    <link name="front_left_steer">
+      <pose>2.79 0.82 0 0 0 0</pose>
+      <inertial><mass>10</mass><inertia><ixx>0.05</ixx><iyy>0.05</iyy><izz>0.05</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+    </link>
+    <joint name="front_left_steer_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>front_left_steer</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-0.6</lower><upper>0.6</upper><effort>5000</effort></limit></axis>
+    </joint>
+    <link name="front_left_wheel">
+      <pose>2.79 0.82 0 0 0 0</pose>
+      <inertial>
+        <mass>20</mass>
+        <inertia><ixx>0.7</ixx><iyy>1.1</iyy><izz>0.7</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <!-- the wheels are part of the body mesh; spheres roll robustly on the terrain mesh -->
+      <collision name="collision">
+        <geometry><sphere><radius>0.345</radius></sphere></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+      </collision>
+    </link>
+    <joint name="front_left_wheel_joint" type="revolute">
+      <parent>front_left_steer</parent>
+      <child>front_left_wheel</child>
+      <axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+    </joint>
+    <link name="front_right_steer">
+      <pose>2.79 -0.82 0 0 0 0</pose>
+      <inertial><mass>10</mass><inertia><ixx>0.05</ixx><iyy>0.05</iyy><izz>0.05</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+    </link>
+    <joint name="front_right_steer_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>front_right_steer</child>
+      <axis><xyz>0 0 1</xyz><limit><lower>-0.6</lower><upper>0.6</upper><effort>5000</effort></limit></axis>
+    </joint>
+    <link name="front_right_wheel">
+      <pose>2.79 -0.82 0 0 0 0</pose>
+      <inertial>
+        <mass>20</mass>
+        <inertia><ixx>0.7</ixx><iyy>1.1</iyy><izz>0.7</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <!-- the wheels are part of the body mesh; spheres roll robustly on the terrain mesh -->
+      <collision name="collision">
+        <geometry><sphere><radius>0.345</radius></sphere></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+      </collision>
+    </link>
+    <joint name="front_right_wheel_joint" type="revolute">
+      <parent>front_right_steer</parent>
+      <child>front_right_wheel</child>
+      <axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+    </joint>
+    <link name="rear_left_wheel">
+      <pose>0 0.82 0 0 0 0</pose>
+      <inertial>
+        <mass>20</mass>
+        <inertia><ixx>0.7</ixx><iyy>1.1</iyy><izz>0.7</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <!-- the wheels are part of the body mesh; spheres roll robustly on the terrain mesh -->
+      <collision name="collision">
+        <geometry><sphere><radius>0.345</radius></sphere></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+      </collision>
+    </link>
+    <joint name="rear_left_wheel_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rear_left_wheel</child>
+      <axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+    </joint>
+    <link name="rear_right_wheel">
+      <pose>0 -0.82 0 0 0 0</pose>
+      <inertial>
+        <mass>20</mass>
+        <inertia><ixx>0.7</ixx><iyy>1.1</iyy><izz>0.7</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <!-- the wheels are part of the body mesh; spheres roll robustly on the terrain mesh -->
+      <collision name="collision">
+        <geometry><sphere><radius>0.345</radius></sphere></geometry>
+        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+      </collision>
+    </link>
+    <joint name="rear_right_wheel_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rear_right_wheel</child>
+      <axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+    </joint>
+
+    <plugin filename="ignition-gazebo-ackermann-steering-system" name="ignition::gazebo::systems::AckermannSteering">
+      <left_joint>rear_left_wheel_joint</left_joint>
+      <right_joint>rear_right_wheel_joint</right_joint>
+      <left_steering_joint>front_left_steer_joint</left_steering_joint>
+      <right_steering_joint>front_right_steer_joint</right_steering_joint>
+      <kingpin_width>1.44</kingpin_width>
+      <steering_limit>0.6</steering_limit>
+      <wheel_base>2.79</wheel_base>
+      <wheel_separation>1.64</wheel_separation>
+      <wheel_radius>0.345</wheel_radius>
+      <min_velocity>-5</min_velocity>
+      <max_velocity>15</max_velocity>
+      <min_acceleration>-6</min_acceleration>
+      <max_acceleration>3</max_acceleration>
+      <topic>/lexus/cmd_vel</topic>
+      <odom_topic>/lexus/wheel_odom</odom_topic>
+      <tf_topic>/lexus/wheel_odom_tf</tf_topic>
+      <frame_id>lexus3/odom</frame_id>
+      <child_frame_id>lexus3/base_link</child_frame_id>
+    </plugin>
+    <!-- ground truth pose in the map frame (the world frame is the map frame of the PCD / lanelet2 maps) -->
+    <plugin filename="ignition-gazebo-odometry-publisher-system" name="ignition::gazebo::systems::OdometryPublisher">
+      <odom_frame>map</odom_frame>
+      <robot_base_frame>lexus3/base_link</robot_base_frame>
+      <odom_topic>/lexus/odom</odom_topic>
+      <tf_topic>/lexus/tf</tf_topic>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <dimensions>3</dimensions>
+    </plugin>
+  </model>
+</sdf>

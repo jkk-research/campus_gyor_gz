@@ -1,0 +1,57 @@
+# lexus3 (jkk-research/lexus3_vehicle_launch, Apache-2.0), colours baked by convert_lexus3_mesh.py
+newmtl body
+Ka 0.847 0.851 0.855
+Kd 0.847 0.851 0.855
+Ks 0.06 0.06 0.06
+Ns 10
+d 1
+illum 2
+
+newmtl glass
+Ka 0.170 0.160 0.170
+Kd 0.170 0.160 0.170
+Ks 0.25 0.25 0.25
+Ns 10
+d 1
+illum 2
+
+newmtl tyre
+Ka 0.200 0.200 0.200
+Kd 0.200 0.200 0.200
+Ks 0.06 0.06 0.06
+Ns 10
+d 1
+illum 2
+
+newmtl rim
+Ka 0.650 0.650 0.660
+Kd 0.650 0.650 0.660
+Ks 0.06 0.06 0.06
+Ns 10
+d 1
+illum 2
+
+newmtl trim
+Ka 0.420 0.420 0.430
+Kd 0.420 0.420 0.430
+Ks 0.06 0.06 0.06
+Ns 10
+d 1
+illum 2
+
+newmtl tail
+Ka 0.850 0.080 0.080
+Kd 0.850 0.080 0.080
+Ks 0.06 0.06 0.06
+Ns 10
+d 1
+illum 2
+
+newmtl head
+Ka 0.700 0.900 1.000
+Kd 0.700 0.900 1.000
+Ks 0.06 0.06 0.06
+Ns 10
+d 1
+illum 2
+

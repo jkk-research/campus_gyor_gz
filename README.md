@@ -1,0 +1,335 @@
+# campus_gyor_gz
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: BSD-3-Clause" src="https://img.shields.io/badge/license-BSD--3--Clause-c94c32?style=flat-square"></a>
+  <a href="https://docs.ros.org/en/humble/"><img alt="ROS 2: Humble" src="https://img.shields.io/badge/ros2-humble-34aec5?style=flat-square"></a>
+  <a href="https://ignitionrobotics.org/docs/fortress"><img alt="Ignition Gazebo: Fortress" src="https://img.shields.io/badge/ignition-gazebo%20fortress-ff6600?style=flat-square"></a>
+</p>
+
+
+Ignition Gazebo **Fortress** + ROS 2 **Humble** simulation of the Győr campus,
+built from `pointcloud_map_2026_07_20.pcd` and the lanelet2 maps.
+
+The Gazebo world frame **is** the `map` frame of the PCD / lanelet2 maps
+(x, y, z in metres), so lanelet coordinates can be used directly in Gazebo.
+
+![views](docs/campus_gyor_gz01.png)
+
+## Packages
+
+| package | content |
+|---|---|
+| `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`; generator scripts |
+| `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `gazebo.launch.py` |
+| `campus_gyor_gz_bringup` | top-level launch: world + `ros_gz_bridge` (`/clock`, car `cmd_vel` / `odom` / `tf`) |
+| `campus_gyor_gz_application` | application layer (vehicles, scenarios) – placeholder for now |
+
+## Build & run
+
+```bash
+cd ~/ros2_ws
+colcon build --packages-up-to campus_gyor_gz_application
+source install/setup.bash
+ros2 launch campus_gyor_gz_bringup campus_gyor.launch.py
+```
+
+Launch arguments: `headless:=true` (server only), `buildings:=false` /
+`trees:=false`, `lamps:=false` (world without that layer),
+`ground_texture_simple:=false` (the simulator's full ground colours with its own
+roads as a reference, instead of the plain green ground), `render_engine:=ogre2|ogre`
+(default `ogre2`), `mesa_gl_override:=4.5` (gazebo.launch.py).
+
+WSL2 note: Mesa's d3d12 driver reports OpenGL 4.2, so ogre2 aborts
+(`GL3PlusTextureGpu::copyTo`) and the legacy `ogre` engine flickers in the
+GUI. The launch therefore sets `MESA_GL_VERSION_OVERRIDE=4.5`, with which
+ogre2 runs (ignored by non-Mesa drivers; `mesa_gl_override:=''` disables it).
+The GUI (layout, toolbar style, camera, engine) is
+`campus_gyor_gz_gazebo/config/gui.config` – the Fortress default
+`gui.config` with the campus camera – passed as `--gui-config`
+(launch argument `gui_config`). The world file has no `<gui>` block, so the
+window looks like a plain `ign gazebo`.
+
+## Ground colours and buildings (Science Park II simulator)
+
+Source: the Science Park II traffic simulator package
+(`ScienceParkII_szimulator_fejlesztoi_csomag_20261123`, `02_forras/src/data.js`,
+OSM-based, internal material of SZE – check before publishing derived data).
+Its coordinates are projected to the map frame exactly
+(`scripts/sp2_common.py`: equirectangular sim frame → UTM 33N − `map_gyor_0`).
+
+**Ground colours** – `generate_ground_colour.py` redraws the simulator's ground
+(its 2D renderer `SP.drawStatic`, which also paints the 3D view): background,
+green areas, water, plazas, parking areas, roads, footways, cycle paths, rail,
+parking stalls – same colours and widths, no building footprints. Two changes against the simulator: the background is grass green
+(`BG`) and every road is in the lanelet grey (`LANE` `#7f7f81`, edges `#6b6b6d`,
+written without `--shade`). The layers
+are made disjoint and cut into the triangles of the ground mesh, so the
+visual (`campus_gyor_ground/meshes/ground_colour.obj` + `.mtl`, ~70 k
+triangles, one material per colour) is the ground surface itself; the
+collision stays on `ground.obj`. Not an image texture: under ogre2 / Mesa the
+mipmaps of mesh textures come out empty, and a textured ground vanished (PBR
+albedo) or turned black (OBJ `map_Kd`) a few tens of metres from the camera.
+The lanelet2 road paint lies on top. Re-run it after `generate_ground.py`.
+
+Two variants, chosen by the launch argument `ground_texture_simple`:
+
+| | model | visual | |
+|---|---|---|---|
+| `true` (default) | `campus_gyor_ground` | `ground_colour_simple.obj` (`--simple`) | grass; plazas, parking areas, the simulator's roads and paths one shade darker green; water; river-bank sand – the roads are only the lanelet asphalt |
+| `false` | `campus_gyor_ground_reference` | `ground_colour.obj` | all simulator layers, its roads in the lanelet grey – a reference where they lie against the lanelets |
+
+Both use the same ground mesh and collision; the launch file swaps the
+`<include>` of the world. Plain `ign gazebo campus_gyor.sdf` shows the simple one.
+
+**Buildings** – `generate_buildings.py`, layer `campus_gyor_buildings`
+(`buildings:=false` drops it). The simulator's footprints were drawn for the
+look only; here each one is fitted to the full PCD:
+
+* lidar evidence on a 0.25 m grid: walls (points 1.5–40 m above the ground)
+  and open ground (ground returns – no building can stand there);
+* per building a similarity transform (shift ≤ 6 m, ≤ 3 m under 80 m²,
+  rotation ≤ 3°, scale 0.94–1.06) minimising the outline's distance to the
+  walls plus the footprint share on open ground; grid search + Nelder-Mead;
+* accepted fits (72 of 232; outline on the walls median 0.27 → 0.6) also
+  define a smooth displacement field that moves the not / barely scanned
+  buildings (and the ground colours) with their neighbours;
+* height: roof top from the PCD where the roof is scanned (70 buildings),
+  otherwise the simulator height (kept if the walls-only measurement is lower);
+  pitched roofs keep the simulator's roof shape, colours are the simulator's
+  facade palette and satellite roof colours;
+* facades: the simulator's facade pattern per style (`sp2_facades.py`, from
+  `mkTextures` in r2_3d.js: window bays and storey heights, glass and window
+  bands at the same cell positions, in the wall colour) built as thin quads
+  4 cm in front of the walls. Not as image textures: Fortress/ogre2 lights
+  textured mesh materials without the ambient term, so every wall facing away
+  from the sun rendered black;
+* passages (`find_passages`): strips across a footprint where the lidar saw
+  the ground, nothing 0.5–2.8 m above it and a flat underside higher up are
+  raised to the measured underside (lower quartile) and closed below, so cars
+  drive through; found: the footbridge over the campus road (index 2449, 14 m
+  long, underside +5.6 m) and a link bridge north of the main building (3028,
+  +7.8 m). Column `passage` of the report;
+* `OVERRIDES` in `generate_buildings.py`: per-building corrections the fit
+  cannot find – the footbridge is shifted 1.8 m onto its lidar position and
+  coloured blue; the Szentháromság-templom keeps its simulator position (the
+  fit pulled it 6 m off), gets yellow walls, a red roof, a 16 m roof and a west
+  tower (`tower_mesh`: square shaft, cornice, onion dome, lantern, cross, 38 m)
+  on the gable facing the river; the round outline 1518 is skipped (the
+  simulator replaces it by the slide park, below);
+* one OBJ + MTL (~34 k triangles incl. windows) as visual, the same without
+  the windows as collision.
+
+`models/campus_gyor_buildings/fit_report.csv` lists every building (fit or
+field, shift, rotation, scale, height source).
+
+![building fit](docs/buildings_fit.png)
+
+```bash
+SP=/path/to/ScienceParkII_szimulator_fejlesztoi_csomag_20261123/02_forras/src/data.js
+python3 campus_gyor_gz_description/scripts/generate_buildings.py $SP /path/to/pointcloud_map_2026_07_20.pcd \
+  --cache /tmp/lidar_raster.npz
+python3 campus_gyor_gz_description/scripts/generate_ground_colour.py $SP
+python3 campus_gyor_gz_description/scripts/generate_ground_colour.py $SP --simple
+```
+
+Order: `generate_ground.py` → `generate_buildings.py --cache …` →
+`generate_ground_colour.py` → `generate_road.py` → `generate_slide_park.py` →
+`generate_trees.py` (the trees keep off the road model and the slide park) →
+`generate_hooks.py`.
+
+**Rába Quelle slide park** – `generate_slide_park.py`, model
+`campus_gyor_slide_park` (part of the buildings layer, `buildings:=false` drops
+it too). The simulator builds it with its own geometry code (`r3_fac.js`:
+`slidePark()` – lattice "vase" tower, stair tower, open family slide, tube
+slides, spheres, funnel, spiral slide, splash pools, retaining wall – and
+`pools()` – pools, kids' water castle, cabins). The script runs that
+JavaScript unchanged in QuickJS (`pip install quickjs`) with a triangle
+collector in place of three.js, projects it to the map frame (displacement
+field), stands it on the ground (ground-level parts follow the ground, the
+rest on the median ground height) and keeps what lies on the ground mesh (most
+pools are south of the scanned area; flat parts are cut at its edge). ~13 k
+triangles (written double-sided), 20 colours, visual only.
+
+```bash
+python3 campus_gyor_gz_description/scripts/generate_slide_park.py $SP   # reads r3_fac.js next to data.js
+```
+
+**Hooks** – `generate_hooks.py`, model `campus_gyor_hooks`: named poses for
+the entity tree (nested models with one empty link – no visual, no collision,
+sensors do not see them; select one and use "Move to"):
+
+| hook | place |
+|---|---|
+| `Mobilis` | bld 1520 Mobilis Interaktív kiállítási központ, centre of the placed building |
+| `Kocka` | zone KOCKA, Kocka – Design Campus (the simulator's point) |
+| `Igazgatasi_epulet` | on lanelet 603 in front of bld 4013 Igazgatási épület (centreline, yaw along the lane, westbound) |
+| `Uveges` | bld 4025 Üveges, centre of the placed building |
+
+```bash
+python3 campus_gyor_gz_description/scripts/generate_hooks.py $SP /path/to/lanelet2_map_2026_11_15.osm
+```
+
+## Trees
+
+`generate_trees.py`, layer `campus_gyor_trees` (`trees:=false` drops it).
+Look as in the simulator's 3D view: 5-sided brown trunk, icosahedron crown
+(80 faces, a bit taller than wide) in four greens of the simulator's range.
+Places and sizes from the lidar map (the simulator's OSM trees are few: 95
+in the area): canopy height model outside the fitted buildings, opening
+against walls / poles, tree tops = local maxima ≥ 4.5 m, crown radius from
+the watershed segment; segments without ground returns below are roofs of
+unmodelled structures and dropped. Simulator trees fill places the lidar did
+not see. No trunk on a road: trees within 0.8 m of the lanelet2 road / parking
+surface (`campus_gyor_road`) or of the simulator's roads are dropped (a crown
+over the road puts its top above the carriageway), nor under the slide park
+(`--exclude`, the lidar takes its supports for trunks).
+356 trees, ~32 k triangles; collision on the trunks only.
+`models/campus_gyor_trees/trees.csv` lists them.
+
+```bash
+python3 campus_gyor_gz_description/scripts/generate_trees.py $SP /tmp/lidar_raster.npz
+```
+(the raster cache is written by `generate_buildings.py --cache /tmp/lidar_raster.npz`).
+
+## Driving the cars
+
+Two Ackermann-steered cars stand on lanelets: `leaf` (Nissan Leaf, mesh from
+`nissan_bringup`) and `lexus` (Lexus RX450h, coloured mesh from
+[jkk-research/lexus3_vehicle_launch](https://github.com/jkk-research/lexus3_vehicle_launch), Apache-2.0).
+Model origin = rear axle centre, frames `nissan9/base_link` and
+`lexus3/base_link` as in the JKK TF tree.
+
+The lexus3 DAE (144 k triangles, one texture) cannot be loaded by Fortress /
+ogre2 (the mesh import aborts) and textures lose their mipmaps here, so
+`scripts/convert_lexus3_mesh.py` bakes it: texture colours classified into a
+small palette (body, glass, tyre, rim, trim, tail light, headlight, logo), the
+mesh simplified to 50 k triangles, one OBJ + MTL (`models/lexus/meshes/lexus3.*`):
+
+```bash
+git clone https://github.com/jkk-research/lexus3_vehicle_launch
+python3 campus_gyor_gz_description/scripts/convert_lexus3_mesh.py lexus3_vehicle_launch   # needs fast-simplification
+```
+
+| topic (ROS 2 and Gazebo) | type | |
+|---|---|---|
+| `/leaf/cmd_vel`, `/lexus/cmd_vel` | `geometry_msgs/msg/Twist` | `linear.x` [m/s], `angular.z` [rad/s] |
+| `/leaf/odom`, `/lexus/odom` | `nav_msgs/msg/Odometry` | ground truth in `map` |
+| `/tf` | `tf2_msgs/msg/TFMessage` | `map` → `nissan9/base_link`, `lexus3/base_link` |
+
+From the keyboard via ROS 2:
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/leaf/cmd_vel
+```
+
+or in the Gazebo GUI: the **Teleop** panel (right dock) publishes to
+`/leaf/cmd_vel`; change the topic to `/lexus/cmd_vel` to drive the other car
+(keyboard: enable it in the panel, then W A S D / X).
+
+Limits: −5 … 15 m/s, steering ±0.6 rad. The wheels are part of the body
+mesh (they do not turn visually); physics uses sphere wheels and a body box.
+
+## Road paint (lanelet2)
+
+`campus_gyor_road` is the lanelet2 map drawn by **lanelet2_rviz2** (the RViz
+renderer): asphalt, solid and dashed lane lines, zebra crossings, turn arrows,
+stop lines, parking. The flat triangles are subdivided (≤ 2.5 m edges) and
+draped on the ground mesh 3–8 cm above it (visual only, the ground carries
+the collision). The asphalt is widened by 1.5 m on both sides (`--widen`), so
+it covers the simulator's roads on the reference ground, which lie a little
+off the lanelets (side roads that are not in the lanelet map stay visible
+there). ~58 k triangles with `lanelet2_map_2026_11_15.osm`.
+
+`generate_road.py` takes the rendered triangles either from the running node
+(`--osm map.osm`, over ROS 2) or from an offline dump of the same renderer
+(`--markers`, `tools/lanelet_dump`, no DDS needed):
+
+```bash
+source /opt/ros/humble/setup.bash
+cmake -S campus_gyor_gz_description/tools/lanelet_dump -B /tmp/lanelet_dump \
+  -DLANELET2_RVIZ2_SRC=$HOME/ros2_ws/src/lanelet2_rviz2 && cmake --build /tmp/lanelet_dump
+/tmp/lanelet_dump/lanelet_dump /path/to/lanelet2_map_2026_11_15.osm /tmp/markers.txt
+python3 campus_gyor_gz_description/scripts/generate_road.py --markers /tmp/markers.txt
+```
+
+Run it after `generate_ground.py` (the paint follows the ground mesh).
+
+## Ground and river (first step)
+
+Inputs:
+* `pointcloud_map_2026_07_20_only_gorund.pcd` – CSF ground filter of the full map
+  (buildings, trees removed),
+* `campus_gyor_gz_description/data/area_map.png` – the marked area
+  (non-black = modelled, blue = river), georeferenced by
+  `data/area_map_georef.yaml` (similarity transform fitted on three roundabout
+  centres, 1.197 m/px, 2.2°, residual < 0.4 m).
+
+`campus_gyor_gz_description/scripts/generate_ground.py`:
+
+1. masks on a 1 m grid: river (wide blue regions, boats filled, isolated ponds
+   dropped), the Jedlik bridge deck (marked cells spanning the river), land;
+   the river banks are smoothed into continuous curves (closing + opening
+   with round joins, Chaikin corner cutting, `--bank-smooth 4` m) – a few
+   metres off the map in places, the pixel steps and boat notches are gone;
+2. heights: median z per cell; cells deviating > 0.3 m from the local median
+   (cars, bushes) rejected; building footprints and unscanned parts of the
+   marked area filled by **averaging** (Laplace / harmonic interpolation);
+   unmeasured banks slope down to 0.6 m above the water;
+3. ground mesh: constrained Delaunay triangulation of the simplified outline,
+   refined only where the error > 12 cm → **~16 k triangles for 40 ha**,
+   smooth vertex normals, vertical skirts on the open edges (to below the
+   water at the banks, a 1.5 m slab along the bridge deck);
+4. river: one flat mesh at z = −4.0 m (water level estimated from lidar
+   returns on the river), **running below the bridge deck** (deck ≈ +5.9 m);
+   visual only (no collision).
+
+The Jedlik bridge deck is a smooth band (`smooth_deck`: cubic centreline
+through the deck cells, constant width, each side cut 6 m behind the bank),
+the banks are smoothed with the bridge counted as water, so the deck sides
+are straight / evenly curved instead of pixel steps.
+
+**Bridge lamp posts** – `generate_bridge_lamps.py`, layer
+`campus_gyor_bridge_lamps` (`lamps:=false` drops it): pole clusters in the full
+PCD around the deck (points 2.2–14 m above it, ≤ 1.5 m wide, ≥ 4 m tall), the
+9 nearest to the middle of the deck (two staggered rows incl. the abutments) as
+plain cylinders (r 0.1 m, 9 m – the lidar sees them only up to ~7 m), visual +
+collision:
+
+```bash
+python3 campus_gyor_gz_description/scripts/generate_bridge_lamps.py /path/to/pointcloud_map_2026_07_20.pcd
+```
+
+The ground's colours come from `generate_ground_colour.py` (see above);
+the other colours are SDF materials (`models/*/model.sdf`).
+`ground_grid.npz` keeps the filled height grid and the masks.
+
+Checks: lanelet2 node elevations vs. ground: median +0.14 m, 5–95 %
+−0.35 … +0.33 m (both maps, every node on the ground). A box dropped on the
+bridge rests on the deck at z ≈ 5.9 m.
+
+![ground preview](docs/ground_preview.png)
+
+**Height map** of the ground level (`ground_grid.npz`, 1 m cells, map-frame
+z): land from −4.0 m (river banks) to +6.2 m (the bridge deck and its ramps),
+the campus mostly −2 … +1 m; 1 m contour lines, the river in grey, the bridge
+deck outlined, the entity-tree hooks marked. Heights outside the scanned area
+are filled (see below), so the smooth patches there are interpolated, not
+measured.
+
+![ground height map](docs/ground_height.png)
+
+```bash
+python3 campus_gyor_gz_description/scripts/plot_ground_height.py   # -> docs/ground_height.png
+```
+
+Regenerate (needs numpy, scipy, pillow, matplotlib, pyyaml, shapely >= 2.1,
+scikit-image, triangle; quickjs for generate_slide_park.py, fast_simplification for convert_lexus3_mesh.py):
+
+```bash
+python3 campus_gyor_gz_description/scripts/generate_ground.py \
+  /path/to/pointcloud_map_2026_07_20_only_gorund.pcd --preview /tmp/ground_preview.png
+```
+
+Heights outside the scanned area (≈ 68 % of the marked land) are
+interpolated; they need new measurements. Not yet modelled: bridge piers /
+structure.

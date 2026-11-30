@@ -1,0 +1,110 @@
+<?xml version="1.0"?>
+<!--
+  Gyor campus world (Ignition Gazebo Fortress).
+  World frame == map frame of pointcloud_map_2026_07_20.pcd and the lanelet2 maps
+  (x east, y north, z up, metres), so lanelet coordinates can be used directly.
+-->
+<sdf version="1.9">
+  <world name="campus_gyor">
+    <physics name="default_physics" type="ignored">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <!-- render engine is chosen on the command line (gazebo.launch.py: render_engine:=ogre|ogre2) -->
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors"/>
+    <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
+
+    <gravity>0 0 -9.81</gravity>
+    <scene>
+      <ambient>0.45 0.45 0.45 1</ambient>
+      <background>0.7 0.8 0.95 1</background>
+      <shadows>false</shadows>
+      <grid>false</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 100 0 0 0</pose>
+      <diffuse>0.7 0.7 0.7 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>-0.4 0.3 -0.9</direction>
+    </light>
+
+    <include>
+      <uri>model://campus_gyor_ground</uri>
+      <name>campus_gyor_ground</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://campus_gyor_river</uri>
+      <name>campus_gyor_river</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://campus_gyor_road</uri>
+      <name>campus_gyor_road</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- buildings layer (Science Park II simulator footprints fitted to the PCD);
+         gazebo.launch.py drops this include with buildings:=false -->
+    <include>
+      <uri>model://campus_gyor_buildings</uri>
+      <name>campus_gyor_buildings</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- trees layer (Science Park II simulator style, places and sizes from the PCD);
+         gazebo.launch.py drops this include with trees:=false -->
+    <include>
+      <uri>model://campus_gyor_trees</uri>
+      <name>campus_gyor_trees</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- lamp posts of the Jedlik bridge (cylinders at the lidar positions);
+         gazebo.launch.py drops this include with lamps:=false -->
+    <include>
+      <uri>model://campus_gyor_bridge_lamps</uri>
+      <name>campus_gyor_bridge_lamps</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- Raba Quelle water slide park (Science Park II simulator geometry);
+         dropped together with the buildings (buildings:=false) -->
+    <include>
+      <uri>model://campus_gyor_slide_park</uri>
+      <name>campus_gyor_slide_park</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- named poses for the entity tree (no visual): Mobilis, Kocka,
+         Igazgatasi_epulet (on the lanelet in front of it), Uveges -->
+    <include>
+      <uri>model://campus_gyor_hooks</uri>
+      <name>campus_gyor_hooks</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- vehicles: model origin = rear axle centre, placed on lanelets 44 and 2560 (map frame) -->
+    <include>
+      <uri>model://leaf</uri>
+      <name>leaf</name>
+      <pose>-38.53 -210.44 0.95 0 0 0.770</pose>
+    </include>
+
+    <include>
+      <uri>model://lexus</uri>
+      <name>lexus</name>
+      <pose>-78.95 -154.36 -0.42 0 0 0.031</pose>
+    </include>
+
+    <!-- GUI layout and look: config/gui.config, passed by gazebo.launch.py as gui-config -->
+  </world>
+</sdf>

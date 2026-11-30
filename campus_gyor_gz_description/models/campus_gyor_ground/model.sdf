@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- Ground of the Gyor campus incl. the Jedlik bridge deck (map frame coordinates).
+       Collision: scripts/generate_ground.py (ground.obj).
+       Visual: the same surface cut into plain ground colours (scripts/generate_ground_colour.py
+       --simple, ground_colour_simple.obj + .mtl): grass, built-up areas one shade darker, water,
+       sand; the lanelet road model lies on top. The simulator's full ground colouring is the
+       model campus_gyor_ground_reference (launch argument ground_texture_simple:=false). Colours are geometry,
+       not an image texture: textured meshes lose their mipmaps under ogre2/Mesa and the
+       ground vanishes a few tens of metres from the camera. -->
+  <model name="campus_gyor_ground">
+    <static>true</static>
+    <link name="ground_link">
+      <collision name="collision">
+        <geometry>
+          <mesh><uri>model://campus_gyor_ground/meshes/ground.obj</uri></mesh>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>1.0</mu><mu2>1.0</mu2></ode>
+          </friction>
+        </surface>
+      </collision>
+      <visual name="visual">
+        <cast_shadows>false</cast_shadows>
+        <geometry>
+          <mesh><uri>model://campus_gyor_ground/meshes/ground_colour_simple.obj</uri></mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>
