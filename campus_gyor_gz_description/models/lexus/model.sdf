@@ -2,7 +2,7 @@
 <!-- Lexus RX450h (JKK lexus3), coloured mesh from jkk-research/lexus3_vehicle_launch (Apache-2.0),
      texture colours baked into materials by scripts/convert_lexus3_mesh.py.
      Model origin = base_link = rear axle centre (as lexus3/base_link in the JKK TF tree), x forward, z up.
-     Drive it with geometry_msgs/Twist on /lexus/cmd_vel (Ackermann steering). -->
+     Drive it with geometry_msgs/Twist on /lexus3/cmd_vel (Ackermann steering). -->
 <sdf version="1.9">
   <model name="lexus">
     <link name="base_link">
@@ -123,9 +123,9 @@
       <max_velocity>15</max_velocity>
       <min_acceleration>-6</min_acceleration>
       <max_acceleration>3</max_acceleration>
-      <topic>/lexus/cmd_vel</topic>
-      <odom_topic>/lexus/wheel_odom</odom_topic>
-      <tf_topic>/lexus/wheel_odom_tf</tf_topic>
+      <topic>/lexus3/cmd_vel</topic>
+      <odom_topic>/lexus3/wheel_odom</odom_topic>
+      <tf_topic>/lexus3/wheel_odom_tf</tf_topic>
       <frame_id>lexus3/odom</frame_id>
       <child_frame_id>lexus3/base_link</child_frame_id>
     </plugin>
@@ -133,8 +133,8 @@
     <plugin filename="ignition-gazebo-odometry-publisher-system" name="ignition::gazebo::systems::OdometryPublisher">
       <odom_frame>map</odom_frame>
       <robot_base_frame>lexus3/base_link</robot_base_frame>
-      <odom_topic>/lexus/odom</odom_topic>
-      <tf_topic>/lexus/tf</tf_topic>
+      <odom_topic>/lexus3/odom</odom_topic>
+      <tf_topic>/lexus3/tf</tf_topic>
       <odom_publish_frequency>50</odom_publish_frequency>
       <dimensions>3</dimensions>
     </plugin>

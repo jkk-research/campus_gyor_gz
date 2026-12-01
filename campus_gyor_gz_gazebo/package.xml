@@ -11,6 +11,9 @@
 
   <exec_depend>campus_gyor_gz_description</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
+  <!-- the launch runs without it too (error message, no ROS 2 topics) -->
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

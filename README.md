@@ -20,8 +20,8 @@ The Gazebo world frame **is** the `map` frame of the PCD / lanelet2 maps
 | package | content |
 |---|---|
 | `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`; generator scripts |
-| `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `gazebo.launch.py` |
-| `campus_gyor_gz_bringup` | top-level launch: world + `ros_gz_bridge` (`/clock`, car `cmd_vel` / `odom` / `tf`) |
+| `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `config/bridge.yaml`, `gazebo.launch.py` (Gazebo + `ros_gz_bridge`: `/clock`, car `cmd_vel` / `odom` / `tf`) |
+| `campus_gyor_gz_bringup` | top-level launch (`campus_gyor.launch.py`) |
 | `campus_gyor_gz_application` | application layer (vehicles, scenarios) – placeholder for now |
 
 ## Build & run
@@ -37,7 +37,9 @@ Launch arguments: `headless:=true` (server only), `buildings:=false` /
 `trees:=false`, `lamps:=false` (world without that layer),
 `ground_texture_simple:=false` (the simulator's full ground colours with its own
 roads as a reference, instead of the plain green ground), `render_engine:=ogre2|ogre`
-(default `ogre2`), `mesa_gl_override:=4.5` (gazebo.launch.py).
+(default `ogre2`), `mesa_gl_override:=4.5` (gazebo.launch.py),
+`bridge:=false` (no `ros_gz_bridge`). If `ros_gz_bridge` is not installed, the
+launch prints an error and Gazebo starts without ROS 2 topics.
 
 WSL2 note: Mesa's d3d12 driver reports OpenGL 4.2, so ogre2 aborts
 (`GL3PlusTextureGpu::copyTo`) and the legacy `ogre` engine flickers in the
@@ -51,7 +53,8 @@ window looks like a plain `ign gazebo`.
 
 ## Ground colours and buildings (Science Park II simulator)
 
-Source: the Science Park II traffic simulator package
+Source: the Science Park II traffic simulator package 
+Link: [fecoaiall.github.io/spII](https://fecoaiall.github.io/spII/)
 (`ScienceParkII_szimulator_fejlesztoi_csomag_20261123`, `02_forras/src/data.js`,
 OSM-based, internal material of SZE – check before publishing derived data).
 Its coordinates are projected to the map frame exactly
@@ -114,7 +117,7 @@ look only; here each one is fitted to the full PCD:
   coloured blue; the Szentháromság-templom keeps its simulator position (the
   fit pulled it 6 m off), gets yellow walls, a red roof, a 16 m roof and a west
   tower (`tower_mesh`: square shaft, cornice, onion dome, lantern, cross, 38 m)
-  on the gable facing the river; the round outline 1518 is skipped (the
+  on the gable facing the river; the round outline 1518 and 2452 (a bus shelter) are skipped (the
   simulator replaces it by the slide park, below);
 * one OBJ + MTL (~34 k triangles incl. windows) as visual, the same without
   the windows as collision.
@@ -137,6 +140,13 @@ Order: `generate_ground.py` → `generate_buildings.py --cache …` →
 `generate_trees.py` (the trees keep off the road model and the slide park) →
 `generate_hooks.py`.
 
+**Detailed campus buildings** – model `campus_gyor_detailed_buildings`: low-poly
+Igazgatási épület with its stair tower, Mobilis, Laborépület and
+Tudásmenedzsment Központ, fitted to the PCD walls; material colours, no
+textures; ~6 k triangles. Heights the lidar cannot see (above ~15 m) are not
+measured. `data/detailed_buildings.json` lists the footprints they replace;
+`buildings:=false` drops them too.
+
 **Rába Quelle slide park** – `generate_slide_park.py`, model
 `campus_gyor_slide_park` (part of the buildings layer, `buildings:=false` drops
 it too). The simulator builds it with its own geometry code (`r3_fac.js`:
@@ -153,6 +163,20 @@ triangles (written double-sided), 20 colours, visual only.
 ```bash
 python3 campus_gyor_gz_description/scripts/generate_slide_park.py $SP   # reads r3_fac.js next to data.js
 ```
+
+**Parasols** – `generate_parasols.py`, model `campus_gyor_parasols`: five parasols
+with table sets on the terrace in front of Üveges; the sets at their lidar
+positions, the parasols (not in the scan) over them, looks from a photo. Collision:
+poles and tables.
+
+**Mounds, bus shelters, stair and wall** – `generate_street_details.py`, model
+`campus_gyor_street_details`: the four planted mounds of the library forecourt
+(position, size and height from the PCD; their trees are `EXTRA_TREES` of
+`generate_trees.py` at the lidar trunks) and the two bus shelters of the stop
+Széchenyi István Egyetem (position and roof from the PCD, looks from a photo).
+Also the concrete stair and the retaining wall east of Üveges (lines, width and
+wall top from the PCD, railings from a photo; the stair is ~1.2 m longer than the
+real one because the ground grid smooths the slope). Visual + collision.
 
 **Hooks** – `generate_hooks.py`, model `campus_gyor_hooks`: named poses for
 the entity tree (nested models with one empty link – no visual, no collision,
@@ -182,8 +206,9 @@ unmodelled structures and dropped. Simulator trees fill places the lidar did
 not see. No trunk on a road: trees within 0.8 m of the lanelet2 road / parking
 surface (`campus_gyor_road`) or of the simulator's roads are dropped (a crown
 over the road puts its top above the carriageway), nor under the slide park
-(`--exclude`, the lidar takes its supports for trunks).
-356 trees, ~32 k triangles; collision on the trunks only.
+(`--exclude`, the lidar takes its supports for trunks), nor in front of
+Igazgatási épület (`NO_TREES`).
+352 trees, ~31 k triangles; collision on the trunks only.
 `models/campus_gyor_trees/trees.csv` lists them.
 
 ```bash
@@ -197,7 +222,8 @@ Two Ackermann-steered cars stand on lanelets: `leaf` (Nissan Leaf, mesh from
 `nissan_bringup`) and `lexus` (Lexus RX450h, coloured mesh from
 [jkk-research/lexus3_vehicle_launch](https://github.com/jkk-research/lexus3_vehicle_launch), Apache-2.0).
 Model origin = rear axle centre, frames `nissan9/base_link` and
-`lexus3/base_link` as in the JKK TF tree.
+`lexus3/base_link` as in the JKK TF tree; topics in the same namespaces (`/nissan9`, `/lexus3`),
+the Gazebo models are still called `leaf` and `lexus`.
 
 The lexus3 DAE (144 k triangles, one texture) cannot be loaded by Fortress /
 ogre2 (the mesh import aborts) and textures lose their mipmaps here, so
@@ -212,18 +238,18 @@ python3 campus_gyor_gz_description/scripts/convert_lexus3_mesh.py lexus3_vehicle
 
 | topic (ROS 2 and Gazebo) | type | |
 |---|---|---|
-| `/leaf/cmd_vel`, `/lexus/cmd_vel` | `geometry_msgs/msg/Twist` | `linear.x` [m/s], `angular.z` [rad/s] |
-| `/leaf/odom`, `/lexus/odom` | `nav_msgs/msg/Odometry` | ground truth in `map` |
+| `/nissan9/cmd_vel`, `/lexus3/cmd_vel` | `geometry_msgs/msg/Twist` | `linear.x` [m/s], `angular.z` [rad/s] |
+| `/nissan9/odom`, `/lexus3/odom` | `nav_msgs/msg/Odometry` | ground truth in `map` |
 | `/tf` | `tf2_msgs/msg/TFMessage` | `map` → `nissan9/base_link`, `lexus3/base_link` |
 
 From the keyboard via ROS 2:
 
 ```bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/leaf/cmd_vel
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/nissan9/cmd_vel
 ```
 
 or in the Gazebo GUI: the **Teleop** panel (right dock) publishes to
-`/leaf/cmd_vel`; change the topic to `/lexus/cmd_vel` to drive the other car
+`/nissan9/cmd_vel`; change the topic to `/lexus3/cmd_vel` to drive the other car
 (keyboard: enable it in the panel, then W A S D / X).
 
 Limits: −5 … 15 m/s, steering ±0.6 rad. The wheels are part of the body

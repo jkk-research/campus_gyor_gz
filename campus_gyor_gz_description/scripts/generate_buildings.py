@@ -37,6 +37,7 @@ displacement field (used by generate_ground_colour.py) and an optional preview.
 
 import argparse
 import csv
+import json
 import os
 import time
 
@@ -51,7 +52,7 @@ from sp2_facades import FACADE, WINDOWS
 
 # facade palettes of the simulator's 3D view (r2_3d.js)
 PAL = {"house": ["#efe6cf", "#f3ead8", "#e9d9b0", "#e3e1da", "#f0dccb", "#f6f3ea", "#d9cdb4", "#e6d3a3"],
-       "block": ["#e9e2d0", "#dcd9d2", "#e6cfa8", "#ece9e1"], "panel": ["#d9dad6", "#e3ddcf", "#cfd3d6"],
+       "block": ["#e9e2d0", "#dcd9d2", "#e6cfa8", "#ece9e1"], "panel": ["#d9dad6", "#e3decf", "#cfd3d6"],
        "hall": ["#d4d7da", "#e6e6e2", "#c3cbd3", "#dcd6ca"], "church": ["#efe3bd"], "ribbon": ["#b9bbb8"],
        "modern": ["#e6e6e2"], "mesh": ["#ffffff"]}
 
@@ -210,7 +211,14 @@ def fit_building(P, rast, DT, FREE, args):
 #          the river (photo from the park on the river side), the tower is not in the scan
 #   1518 - Raba Quelle slide park: the simulator skips this outline and builds the slide
 #          park instead (generate_slide_park.py); its fit still steers the displacement field
+#   2452 - no building in the scan there, only a bus shelter (generate_street_details.py)
+#   data/detailed_buildings.json, "blocks" - campus buildings with a detailed model
+#          (campus_gyor_detailed_buildings): in the report, not in the mesh
+with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "detailed_buildings.json")) as _f:
+    DETAILED = json.load(_f)["blocks"]
 OVERRIDES = {1518: dict(skip=True),
+             2452: dict(skip=True),
+             **{i: dict(detailed=True) for i in DETAILED},
              2449: dict(shift=(-1.8, 0.0), wall="#3d6fb4"),
              1933: dict(place="sim", wall="#e9c048", roof="#a4553c", height=16.0,
                         tower=dict(toward=(17.0, -351.0), size=5.6, shaft=26.0, top=38.0))}
@@ -638,7 +646,9 @@ def main():
 
         def add(kind, rgb, tris):
             q = tuple(np.round(np.clip(rgb, 0, 1) * 15).astype(int))
-            name = f"{kind}_{q[0]:x}{q[1]:x}{q[2]:x}"
+            name = f"{kind}_{q[0]}_{q[1]}_{q[2]}"
+            if OVERRIDES.get(i, {}).get("detailed"):
+                return
             groups.setdefault(name, dict(rgb=np.array(q) / 15.0, tris=[], uvs=None, texture=None))["tris"].extend(tris)
 
         if "tower" in OVERRIDES.get(i, {}):

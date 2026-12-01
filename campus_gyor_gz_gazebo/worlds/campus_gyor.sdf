@@ -76,6 +76,27 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
+    <!-- detailed campus buildings (dropped together with the buildings, buildings:=false) -->
+    <include>
+      <uri>model://campus_gyor_detailed_buildings</uri>
+      <name>campus_gyor_detailed_buildings</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- mounds in front of the library, bus shelters, stair and wall at Uveges -->
+    <include>
+      <uri>model://campus_gyor_street_details</uri>
+      <name>campus_gyor_street_details</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
+    <!-- parasols in front of Uveges -->
+    <include>
+      <uri>model://campus_gyor_parasols</uri>
+      <name>campus_gyor_parasols</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
     <!-- Raba Quelle water slide park (Science Park II simulator geometry);
          dropped together with the buildings (buildings:=false) -->
     <include>

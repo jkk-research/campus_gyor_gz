@@ -61,6 +61,10 @@ def run_sim_code(r3_fac):
     return json.loads(ctx.eval("__run()"))
 
 
+def mat_name(h):
+    return "c_" + "_".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
+
+
 def hexcol(rgb):
     return "#%02x%02x%02x" % tuple(int(round(255 * c)) for c in rgb)
 
@@ -150,7 +154,7 @@ def main():
         f.write("# Raba Quelle slide park, colours of the Science Park II simulator (generate_slide_park.py)\n")
         for h in sorted(set(names)):
             r, g_, b = (args.shade * int(h[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
-            f.write(f"newmtl c_{h[1:]}\nKa {r:.3f} {g_:.3f} {b:.3f}\nKd {r:.3f} {g_:.3f} {b:.3f}\n"
+            f.write(f"newmtl {mat_name(h)}\nKa {r:.3f} {g_:.3f} {b:.3f}\nKd {r:.3f} {g_:.3f} {b:.3f}\n"
                     "Ks 0.05 0.05 0.05\nNs 10\nd 1\nillum 2\n\n")
     nv = 0
     with open(obj, "w") as f:
@@ -163,7 +167,7 @@ def main():
             Tk, n = Tk[ok], n[ok] / np.linalg.norm(n[ok], axis=1, keepdims=True)
             f.write("".join(f"v {x:.3f} {y:.3f} {z:.3f}\n" for x, y, z in Tk.reshape(-1, 3)))
             f.write("".join(f"vn {x:.3f} {y:.3f} {z:.3f}\nvn {-x:.3f} {-y:.3f} {-z:.3f}\n" for x, y, z in n))
-            f.write(f"usemtl c_{h[1:]}\n")
+            f.write(f"usemtl {mat_name(h)}\n")
             out = []
             for k in range(len(Tk)):
                 a, b, c = nv + 3 * k + 1, nv + 3 * k + 2, nv + 3 * k + 3

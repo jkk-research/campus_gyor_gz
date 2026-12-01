@@ -6,11 +6,9 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    bringup = get_package_share_directory('campus_gyor_gz_bringup')
     gazebo = get_package_share_directory('campus_gyor_gz_gazebo')
 
     return LaunchDescription([
@@ -22,10 +20,13 @@ def generate_launch_description():
                               description='plain green ground (false: simulator ground colours as reference)'),
         DeclareLaunchArgument('render_engine', default_value='ogre2', description='ogre2 | ogre'),
         DeclareLaunchArgument('world', default_value=os.path.join(gazebo, 'worlds', 'campus_gyor.sdf')),
-        DeclareLaunchArgument('bridge_config', default_value=os.path.join(bringup, 'config', 'bridge.yaml')),
+        DeclareLaunchArgument('bridge', default_value='true', description='start ros_gz_bridge'),
+        DeclareLaunchArgument('bridge_config', default_value=os.path.join(gazebo, 'config', 'bridge.yaml')),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(gazebo, 'launch', 'gazebo.launch.py')),
             launch_arguments={
+                'bridge': LaunchConfiguration('bridge'),
+                'bridge_config': LaunchConfiguration('bridge_config'),
                 'world': LaunchConfiguration('world'),
                 'headless': LaunchConfiguration('headless'),
                 'render_engine': LaunchConfiguration('render_engine'),
@@ -34,12 +35,5 @@ def generate_launch_description():
                 'lamps': LaunchConfiguration('lamps'),
                 'ground_texture_simple': LaunchConfiguration('ground_texture_simple'),
             }.items(),
-        ),
-        Node(
-            package='ros_gz_bridge',
-            executable='parameter_bridge',
-            name='campus_gyor_gz_bridge',
-            parameters=[{'config_file': LaunchConfiguration('bridge_config'), 'use_sim_time': True}],
-            output='screen',
         ),
     ])

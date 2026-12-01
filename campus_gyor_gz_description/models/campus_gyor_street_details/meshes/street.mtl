@@ -1,0 +1,80 @@
+newmtl grass
+Ka 0.4 0.58 0.28
+Kd 0.4 0.58 0.28
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl lawn
+Ka 0.561 0.667 0.458
+Kd 0.561 0.667 0.458
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl concrete
+Ka 0.58 0.57 0.54
+Kd 0.58 0.57 0.54
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl roof
+Ka 0.42 0.41 0.39
+Kd 0.42 0.41 0.39
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl frame
+Ka 0.27 0.32 0.37
+Kd 0.27 0.32 0.37
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl glass
+Ka 0.62 0.7 0.72
+Kd 0.62 0.7 0.72
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl seat
+Ka 0.85 0.85 0.85
+Kd 0.85 0.85 0.85
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl poster_a
+Ka 0.75 0.33 0.2
+Kd 0.75 0.33 0.2
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl poster_b
+Ka 0.16 0.35 0.6
+Kd 0.16 0.35 0.6
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl poster_c
+Ka 0.85 0.83 0.76
+Kd 0.85 0.83 0.76
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+

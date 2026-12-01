@@ -35,6 +35,16 @@ from skimage.segmentation import watershed
 
 from sp2_common import Displacement, load_sim_data, obj_xy_area, sim_road_area, sim_to_map_affine, to_map
 
+# areas kept free of trees by hand (x0, y0, x1, y1 in the map frame):
+#   between Igazgatasi epulet and the road in front of it
+#   forecourt of the library (its trees are in EXTRA_TREES)
+NO_TREES = [(-157.0, -157.0, -113.0, -132.0), (13.0, -70.0, 31.0, -46.0)]
+# trees added by hand (x, y, height, crown radius): on the mounds of the library forecourt at the
+# lidar trunks; three small ones in front of Igazgatasi epulet, near scanned trees
+EXTRA_TREES = [(-145.5, -145.0, 5.0, 1.5), (-129.3, -147.5, 5.0, 1.5), (-119.0, -143.5, 5.0, 1.5),
+               (17.7, -52.8, 8.0, 2.4), (20.7, -56.1, 9.0, 2.8), (16.9, -62.4, 8.0, 2.4), (20.2, -65.6, 7.6, 2.8),
+               (24.3, -61.3, 8.0, 2.4), (25.6, -56.1, 8.0, 2.6), (23.2, -49.2, 8.5, 2.4), (28.2, -48.6, 8.0, 2.2)]
+
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
@@ -164,11 +174,14 @@ def main():
 
     # fitted building footprints = union of the (non-vertical) triangles of the buildings mesh
     log("building mask")
-    obj = os.path.join(os.path.dirname(args.buildings), "meshes", "buildings.obj")
+    # (and of the detailed buildings)
+    objs = [os.path.join(os.path.dirname(args.buildings), "meshes", "buildings.obj"),
+            os.path.join(models, "campus_gyor_detailed_buildings", "meshes", "buildings.obj")]
     Vb = []
-    for line in open(obj):
-        if line.startswith("v "):
-            Vb.append([float(t) for t in line.split()[1:3]])
+    for obj in objs:
+        if os.path.exists(obj):
+            with open(obj) as f:
+                Vb += [[float(t) for t in line.split()[1:3]] for line in f if line.startswith("v ")]
     Vb = np.array(Vb)
     tris = [Polygon(Vb[i:i + 3]) for i in range(0, len(Vb) - 2, 3)]
     foot = shapely.unary_union([t for t in tris if t.area > 1e-3]).buffer(1.0)
@@ -233,6 +246,12 @@ def main():
         hit = shapely.contains_xy(under, np.array([t[0] for t in trees]), np.array([t[1] for t in trees]))
         trees = [t for t, h in zip(trees, hit) if not h]
         log(f"  {int(hit.sum())} trees under excluded meshes (slide park) dropped")
+
+    for x0, y0, x1, y1 in NO_TREES:
+        n0 = len(trees)
+        trees = [t for t in trees if not (x0 < t[0] < x1 and y0 < t[1] < y1)]
+        log(f"  {n0 - len(trees)} trees in the no-tree area {x0, y0, x1, y1} dropped")
+    trees += [(*q, "pcd") for q in EXTRA_TREES]
 
     log("meshes")
     IV, IF = icosphere()

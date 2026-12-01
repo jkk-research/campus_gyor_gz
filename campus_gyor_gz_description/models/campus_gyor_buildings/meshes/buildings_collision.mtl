@@ -1,4 +1,4 @@
-newmtl wall_eed
+newmtl wall_14_14_13
 Ka 0.933 0.933 0.867
 Kd 0.933 0.933 0.867
 Ks 0.05 0.05 0.05
@@ -6,7 +6,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_554
+newmtl roof_5_5_4
 Ka 0.333 0.333 0.267
 Kd 0.333 0.333 0.267
 Ks 0.05 0.05 0.05
@@ -14,7 +14,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_fff
+newmtl wall_15_15_15
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 Ks 0.05 0.05 0.05
@@ -22,7 +22,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_ccb
+newmtl roof_12_12_11
 Ka 0.800 0.800 0.733
 Kd 0.800 0.800 0.733
 Ks 0.05 0.05 0.05
@@ -30,7 +30,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ddc
+newmtl wall_13_13_12
 Ka 0.867 0.867 0.800
 Kd 0.867 0.867 0.800
 Ks 0.05 0.05 0.05
@@ -38,7 +38,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_ffe
+newmtl roof_15_15_14
 Ka 1.000 1.000 0.933
 Kd 1.000 1.000 0.933
 Ks 0.05 0.05 0.05
@@ -46,7 +46,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_775
+newmtl roof_7_7_5
 Ka 0.467 0.467 0.333
 Kd 0.467 0.467 0.333
 Ks 0.05 0.05 0.05
@@ -54,7 +54,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_edc
+newmtl wall_14_13_12
 Ka 0.933 0.867 0.800
 Kd 0.933 0.867 0.800
 Ks 0.05 0.05 0.05
@@ -62,7 +62,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_999
+newmtl roof_9_9_9
 Ka 0.600 0.600 0.600
 Kd 0.600 0.600 0.600
 Ks 0.05 0.05 0.05
@@ -70,7 +70,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_876
+newmtl roof_8_7_6
 Ka 0.533 0.467 0.400
 Kd 0.533 0.467 0.400
 Ks 0.05 0.05 0.05
@@ -78,7 +78,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_dcb
+newmtl wall_13_12_11
 Ka 0.867 0.800 0.733
 Kd 0.867 0.800 0.733
 Ks 0.05 0.05 0.05
@@ -86,7 +86,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_998
+newmtl roof_9_9_8
 Ka 0.600 0.600 0.533
 Kd 0.600 0.600 0.533
 Ks 0.05 0.05 0.05
@@ -94,7 +94,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a76
+newmtl roof_10_7_6
 Ka 0.667 0.467 0.400
 Kd 0.667 0.467 0.400
 Ks 0.05 0.05 0.05
@@ -102,7 +102,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ddd
+newmtl wall_13_13_13
 Ka 0.867 0.867 0.867
 Kd 0.867 0.867 0.867
 Ks 0.05 0.05 0.05
@@ -110,7 +110,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_dca
+newmtl roof_13_12_10
 Ka 0.867 0.800 0.667
 Kd 0.867 0.800 0.667
 Ks 0.05 0.05 0.05
@@ -118,7 +118,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_edb
+newmtl wall_14_13_11
 Ka 0.933 0.867 0.733
 Kd 0.933 0.867 0.733
 Ks 0.05 0.05 0.05
@@ -126,7 +126,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_b87
+newmtl roof_11_8_7
 Ka 0.733 0.533 0.467
 Kd 0.733 0.533 0.467
 Ks 0.05 0.05 0.05
@@ -134,7 +134,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_dcc
+newmtl wall_13_12_12
 Ka 0.867 0.800 0.800
 Kd 0.867 0.800 0.800
 Ks 0.05 0.05 0.05
@@ -142,7 +142,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a77
+newmtl roof_10_7_7
 Ka 0.667 0.467 0.467
 Kd 0.667 0.467 0.467
 Ks 0.05 0.05 0.05
@@ -150,7 +150,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ecc
+newmtl wall_14_12_12
 Ka 0.933 0.800 0.800
 Kd 0.933 0.800 0.800
 Ks 0.05 0.05 0.05
@@ -158,7 +158,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_865
+newmtl roof_8_6_5
 Ka 0.533 0.400 0.333
 Kd 0.533 0.400 0.333
 Ks 0.05 0.05 0.05
@@ -166,7 +166,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_eee
+newmtl wall_14_14_14
 Ka 0.933 0.933 0.933
 Kd 0.933 0.933 0.933
 Ks 0.05 0.05 0.05
@@ -174,7 +174,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_544
+newmtl roof_5_4_4
 Ka 0.333 0.267 0.267
 Kd 0.333 0.267 0.267
 Ks 0.05 0.05 0.05
@@ -182,7 +182,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_986
+newmtl roof_9_8_6
 Ka 0.600 0.533 0.400
 Kd 0.600 0.533 0.400
 Ks 0.05 0.05 0.05
@@ -190,7 +190,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_eda
+newmtl wall_14_13_10
 Ka 0.933 0.867 0.667
 Kd 0.933 0.867 0.667
 Ks 0.05 0.05 0.05
@@ -198,7 +198,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ddb
+newmtl wall_13_13_11
 Ka 0.867 0.867 0.733
 Kd 0.867 0.867 0.733
 Ks 0.05 0.05 0.05
@@ -206,7 +206,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_443
+newmtl roof_4_4_3
 Ka 0.267 0.267 0.200
 Kd 0.267 0.267 0.200
 Ks 0.05 0.05 0.05
@@ -214,7 +214,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_666
+newmtl roof_6_6_6
 Ka 0.400 0.400 0.400
 Kd 0.400 0.400 0.400
 Ks 0.05 0.05 0.05
@@ -222,7 +222,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_dda
+newmtl wall_13_13_10
 Ka 0.867 0.867 0.667
 Kd 0.867 0.867 0.667
 Ks 0.05 0.05 0.05
@@ -230,7 +230,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_887
+newmtl roof_8_8_7
 Ka 0.533 0.533 0.467
 Kd 0.533 0.533 0.467
 Ks 0.05 0.05 0.05
@@ -238,7 +238,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_676
+newmtl roof_6_7_6
 Ka 0.400 0.467 0.400
 Kd 0.400 0.467 0.400
 Ks 0.05 0.05 0.05
@@ -246,7 +246,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_c98
+newmtl roof_12_9_8
 Ka 0.800 0.600 0.533
 Kd 0.800 0.600 0.533
 Ks 0.05 0.05 0.05
@@ -254,7 +254,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ffe
+newmtl wall_15_15_14
 Ka 1.000 1.000 0.933
 Kd 1.000 1.000 0.933
 Ks 0.05 0.05 0.05
@@ -262,7 +262,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_bbc
+newmtl wall_11_11_12
 Ka 0.733 0.733 0.800
 Kd 0.733 0.733 0.800
 Ks 0.05 0.05 0.05
@@ -270,7 +270,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_edd
+newmtl wall_14_13_13
 Ka 0.933 0.867 0.867
 Kd 0.933 0.867 0.867
 Ks 0.05 0.05 0.05
@@ -278,7 +278,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_cba
+newmtl roof_12_11_10
 Ka 0.800 0.733 0.667
 Kd 0.800 0.733 0.667
 Ks 0.05 0.05 0.05
@@ -286,7 +286,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_bba
+newmtl roof_11_11_10
 Ka 0.733 0.733 0.667
 Kd 0.733 0.733 0.667
 Ks 0.05 0.05 0.05
@@ -294,7 +294,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_fed
+newmtl wall_15_14_13
 Ka 1.000 0.933 0.867
 Kd 1.000 0.933 0.867
 Ks 0.05 0.05 0.05
@@ -302,7 +302,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_db9
+newmtl roof_13_11_9
 Ka 0.867 0.733 0.600
 Kd 0.867 0.733 0.600
 Ks 0.05 0.05 0.05
@@ -310,7 +310,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_976
+newmtl roof_9_7_6
 Ka 0.600 0.467 0.400
 Kd 0.600 0.467 0.400
 Ks 0.05 0.05 0.05
@@ -318,7 +318,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_555
+newmtl roof_5_5_5
 Ka 0.333 0.333 0.333
 Kd 0.333 0.333 0.333
 Ks 0.05 0.05 0.05
@@ -326,7 +326,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_fdc
+newmtl wall_15_13_12
 Ka 1.000 0.867 0.800
 Kd 1.000 0.867 0.800
 Ks 0.05 0.05 0.05
@@ -334,7 +334,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a87
+newmtl roof_10_8_7
 Ka 0.667 0.533 0.467
 Kd 0.667 0.533 0.467
 Ks 0.05 0.05 0.05
@@ -342,7 +342,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_755
+newmtl roof_7_5_5
 Ka 0.467 0.333 0.333
 Kd 0.467 0.333 0.333
 Ks 0.05 0.05 0.05
@@ -350,7 +350,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_854
+newmtl roof_8_5_4
 Ka 0.533 0.333 0.267
 Kd 0.533 0.333 0.267
 Ks 0.05 0.05 0.05
@@ -358,7 +358,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_dc9
+newmtl wall_13_12_9
 Ka 0.867 0.800 0.600
 Kd 0.867 0.800 0.600
 Ks 0.05 0.05 0.05
@@ -366,7 +366,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_b76
+newmtl roof_11_7_6
 Ka 0.733 0.467 0.400
 Kd 0.733 0.467 0.400
 Ks 0.05 0.05 0.05
@@ -374,7 +374,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_dba
+newmtl roof_13_11_10
 Ka 0.867 0.733 0.667
 Kd 0.867 0.733 0.667
 Ks 0.05 0.05 0.05
@@ -382,7 +382,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_754
+newmtl roof_7_5_4
 Ka 0.467 0.333 0.267
 Kd 0.467 0.333 0.267
 Ks 0.05 0.05 0.05
@@ -390,7 +390,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_cca
+newmtl wall_12_12_10
 Ka 0.800 0.800 0.667
 Kd 0.800 0.800 0.667
 Ks 0.05 0.05 0.05
@@ -398,7 +398,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_dca
+newmtl wall_13_12_10
 Ka 0.867 0.800 0.667
 Kd 0.867 0.800 0.667
 Ks 0.05 0.05 0.05
@@ -406,7 +406,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_eec
+newmtl wall_14_14_12
 Ka 0.933 0.933 0.800
 Kd 0.933 0.933 0.800
 Ks 0.05 0.05 0.05
@@ -414,7 +414,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_777
+newmtl roof_7_7_7
 Ka 0.467 0.467 0.467
 Kd 0.467 0.467 0.467
 Ks 0.05 0.05 0.05
@@ -422,7 +422,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_fee
+newmtl wall_15_14_14
 Ka 1.000 0.933 0.933
 Kd 1.000 0.933 0.933
 Ks 0.05 0.05 0.05
@@ -430,7 +430,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_965
+newmtl roof_9_6_5
 Ka 0.600 0.400 0.333
 Kd 0.600 0.400 0.333
 Ks 0.05 0.05 0.05
@@ -438,7 +438,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a86
+newmtl roof_10_8_6
 Ka 0.667 0.533 0.400
 Kd 0.667 0.533 0.400
 Ks 0.05 0.05 0.05
@@ -446,7 +446,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_aa9
+newmtl roof_10_10_9
 Ka 0.667 0.667 0.600
 Kd 0.667 0.667 0.600
 Ks 0.05 0.05 0.05
@@ -454,7 +454,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ccc
+newmtl wall_12_12_12
 Ka 0.800 0.800 0.800
 Kd 0.800 0.800 0.800
 Ks 0.05 0.05 0.05
@@ -462,7 +462,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_654
+newmtl roof_6_5_4
 Ka 0.400 0.333 0.267
 Kd 0.400 0.333 0.267
 Ks 0.05 0.05 0.05
@@ -470,7 +470,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ccd
+newmtl wall_12_12_13
 Ka 0.800 0.800 0.867
 Kd 0.800 0.800 0.867
 Ks 0.05 0.05 0.05
@@ -478,7 +478,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_e98
+newmtl roof_14_9_8
 Ka 0.933 0.600 0.533
 Kd 0.933 0.600 0.533
 Ks 0.05 0.05 0.05
@@ -486,7 +486,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_665
+newmtl roof_6_6_5
 Ka 0.400 0.400 0.333
 Kd 0.400 0.400 0.333
 Ks 0.05 0.05 0.05
@@ -494,7 +494,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_565
+newmtl roof_5_6_5
 Ka 0.333 0.400 0.333
 Kd 0.333 0.400 0.333
 Ks 0.05 0.05 0.05
@@ -502,7 +502,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_cba
+newmtl wall_12_11_10
 Ka 0.800 0.733 0.667
 Kd 0.800 0.733 0.667
 Ks 0.05 0.05 0.05
@@ -510,7 +510,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a75
+newmtl roof_10_7_5
 Ka 0.667 0.467 0.333
 Kd 0.667 0.467 0.333
 Ks 0.05 0.05 0.05
@@ -518,7 +518,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_766
+newmtl roof_7_6_6
 Ka 0.467 0.400 0.400
 Kd 0.467 0.400 0.400
 Ks 0.05 0.05 0.05
@@ -526,7 +526,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_444
+newmtl roof_4_4_4
 Ka 0.267 0.267 0.267
 Kd 0.267 0.267 0.267
 Ks 0.05 0.05 0.05
@@ -534,7 +534,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_975
+newmtl roof_9_7_5
 Ka 0.600 0.467 0.333
 Kd 0.600 0.467 0.333
 Ks 0.05 0.05 0.05
@@ -542,7 +542,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_b97
+newmtl roof_11_9_7
 Ka 0.733 0.600 0.467
 Kd 0.733 0.600 0.467
 Ks 0.05 0.05 0.05
@@ -550,7 +550,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_c87
+newmtl roof_12_8_7
 Ka 0.800 0.533 0.467
 Kd 0.800 0.533 0.467
 Ks 0.05 0.05 0.05
@@ -558,7 +558,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_765
+newmtl roof_7_6_5
 Ka 0.467 0.400 0.333
 Kd 0.467 0.400 0.333
 Ks 0.05 0.05 0.05
@@ -566,7 +566,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_353
+newmtl roof_3_5_3
 Ka 0.200 0.333 0.200
 Kd 0.200 0.333 0.200
 Ks 0.05 0.05 0.05
@@ -574,7 +574,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_532
+newmtl roof_5_3_2
 Ka 0.333 0.200 0.133
 Kd 0.333 0.200 0.133
 Ks 0.05 0.05 0.05
@@ -582,7 +582,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_453
+newmtl roof_4_5_3
 Ka 0.267 0.333 0.200
 Kd 0.267 0.333 0.200
 Ks 0.05 0.05 0.05
@@ -590,7 +590,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_dcb
+newmtl roof_13_12_11
 Ka 0.867 0.800 0.733
 Kd 0.867 0.800 0.733
 Ks 0.05 0.05 0.05
@@ -598,15 +598,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_ba9
-Ka 0.733 0.667 0.600
-Kd 0.733 0.667 0.600
-Ks 0.05 0.05 0.05
-Ns 10
-d 1.0
-illum 2
-
-newmtl roof_776
+newmtl roof_7_7_6
 Ka 0.467 0.467 0.400
 Kd 0.467 0.467 0.400
 Ks 0.05 0.05 0.05
@@ -614,7 +606,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_edc
+newmtl roof_14_13_12
 Ka 0.933 0.867 0.800
 Kd 0.933 0.867 0.800
 Ks 0.05 0.05 0.05
@@ -622,7 +614,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_987
+newmtl roof_9_8_7
 Ka 0.600 0.533 0.467
 Kd 0.600 0.533 0.467
 Ks 0.05 0.05 0.05
@@ -630,7 +622,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_bbb
+newmtl wall_11_11_11
 Ka 0.733 0.733 0.733
 Kd 0.733 0.733 0.733
 Ks 0.05 0.05 0.05
@@ -638,7 +630,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_baa
+newmtl roof_11_10_10
 Ka 0.733 0.667 0.667
 Kd 0.733 0.667 0.667
 Ks 0.05 0.05 0.05
@@ -646,7 +638,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_433
+newmtl roof_4_3_3
 Ka 0.267 0.200 0.200
 Kd 0.267 0.200 0.200
 Ks 0.05 0.05 0.05
@@ -654,15 +646,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_886
-Ka 0.533 0.533 0.400
-Kd 0.533 0.533 0.400
-Ks 0.05 0.05 0.05
-Ns 10
-d 1.0
-illum 2
-
-newmtl roof_ddc
+newmtl roof_13_13_12
 Ka 0.867 0.867 0.800
 Kd 0.867 0.867 0.800
 Ks 0.05 0.05 0.05
@@ -670,7 +654,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_b55
+newmtl roof_11_5_5
 Ka 0.733 0.333 0.333
 Kd 0.733 0.333 0.333
 Ks 0.05 0.05 0.05
@@ -678,7 +662,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_eb4
+newmtl wall_14_11_4
 Ka 0.933 0.733 0.267
 Kd 0.933 0.733 0.267
 Ks 0.05 0.05 0.05
@@ -686,7 +670,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_eee
+newmtl roof_14_14_14
 Ka 0.933 0.933 0.933
 Kd 0.933 0.933 0.933
 Ks 0.05 0.05 0.05
@@ -694,7 +678,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl trim_eee
+newmtl trim_14_14_14
 Ka 0.933 0.933 0.933
 Kd 0.933 0.933 0.933
 Ks 0.05 0.05 0.05
@@ -702,7 +686,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_333
+newmtl roof_3_3_3
 Ka 0.200 0.200 0.200
 Kd 0.200 0.200 0.200
 Ks 0.05 0.05 0.05
@@ -710,7 +694,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl trim_da4
+newmtl trim_13_10_4
 Ka 0.867 0.667 0.267
 Kd 0.867 0.667 0.267
 Ks 0.05 0.05 0.05
@@ -718,7 +702,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a54
+newmtl roof_10_5_4
 Ka 0.667 0.333 0.267
 Kd 0.667 0.333 0.267
 Ks 0.05 0.05 0.05
@@ -726,7 +710,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_566
+newmtl roof_5_6_6
 Ka 0.333 0.400 0.400
 Kd 0.333 0.400 0.400
 Ks 0.05 0.05 0.05
@@ -734,7 +718,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_c76
+newmtl roof_12_7_6
 Ka 0.800 0.467 0.400
 Kd 0.800 0.467 0.400
 Ks 0.05 0.05 0.05
@@ -742,7 +726,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_655
+newmtl roof_6_5_5
 Ka 0.400 0.333 0.333
 Kd 0.400 0.333 0.333
 Ks 0.05 0.05 0.05
@@ -750,7 +734,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_864
+newmtl roof_8_6_4
 Ka 0.533 0.400 0.267
 Kd 0.533 0.400 0.267
 Ks 0.05 0.05 0.05
@@ -758,7 +742,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_454
+newmtl roof_4_5_4
 Ka 0.267 0.333 0.267
 Kd 0.267 0.333 0.267
 Ks 0.05 0.05 0.05
@@ -766,7 +750,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_cdd
+newmtl wall_12_13_13
 Ka 0.800 0.867 0.867
 Kd 0.800 0.867 0.867
 Ks 0.05 0.05 0.05
@@ -774,7 +758,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_888
+newmtl roof_8_8_8
 Ka 0.533 0.533 0.533
 Kd 0.533 0.533 0.533
 Ks 0.05 0.05 0.05
@@ -782,7 +766,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_ccb
+newmtl wall_12_12_11
 Ka 0.800 0.800 0.733
 Kd 0.800 0.800 0.733
 Ks 0.05 0.05 0.05
@@ -790,7 +774,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_cbb
+newmtl roof_12_11_11
 Ka 0.800 0.733 0.733
 Kd 0.800 0.733 0.733
 Ks 0.05 0.05 0.05
@@ -798,7 +782,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_cdc
+newmtl wall_12_13_12
 Ka 0.800 0.867 0.800
 Kd 0.800 0.867 0.800
 Ks 0.05 0.05 0.05
@@ -806,7 +790,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_bbb
+newmtl roof_11_11_11
 Ka 0.733 0.733 0.733
 Kd 0.733 0.733 0.733
 Ks 0.05 0.05 0.05
@@ -814,7 +798,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_345
+newmtl roof_3_4_5
 Ka 0.200 0.267 0.333
 Kd 0.200 0.267 0.333
 Ks 0.05 0.05 0.05
@@ -822,7 +806,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_344
+newmtl roof_3_4_4
 Ka 0.200 0.267 0.267
 Kd 0.200 0.267 0.267
 Ks 0.05 0.05 0.05
@@ -830,7 +814,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_47b
+newmtl wall_4_7_11
 Ka 0.267 0.467 0.733
 Kd 0.267 0.467 0.733
 Ks 0.05 0.05 0.05
@@ -838,7 +822,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_343
+newmtl roof_3_4_3
 Ka 0.200 0.267 0.200
 Kd 0.200 0.267 0.200
 Ks 0.05 0.05 0.05
@@ -846,7 +830,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a99
+newmtl roof_10_9_9
 Ka 0.667 0.600 0.600
 Kd 0.667 0.600 0.600
 Ks 0.05 0.05 0.05
@@ -854,7 +838,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_455
+newmtl roof_4_5_5
 Ka 0.267 0.333 0.333
 Kd 0.267 0.333 0.333
 Ks 0.05 0.05 0.05
@@ -862,7 +846,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_cb9
+newmtl roof_12_11_9
 Ka 0.800 0.733 0.600
 Kd 0.800 0.733 0.600
 Ks 0.05 0.05 0.05
@@ -870,15 +854,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_677
-Ka 0.400 0.467 0.467
-Kd 0.400 0.467 0.467
-Ks 0.05 0.05 0.05
-Ns 10
-d 1.0
-illum 2
-
-newmtl roof_fff
+newmtl roof_15_15_15
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 Ks 0.05 0.05 0.05
@@ -886,7 +862,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_997
+newmtl roof_9_9_7
 Ka 0.600 0.600 0.467
 Kd 0.600 0.600 0.467
 Ks 0.05 0.05 0.05
@@ -894,7 +870,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_eca
+newmtl wall_14_12_10
 Ka 0.933 0.800 0.667
 Kd 0.933 0.800 0.667
 Ks 0.05 0.05 0.05
@@ -902,7 +878,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a65
+newmtl roof_10_6_5
 Ka 0.667 0.400 0.333
 Kd 0.667 0.400 0.333
 Ks 0.05 0.05 0.05
@@ -910,7 +886,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_da9
+newmtl roof_13_10_9
 Ka 0.867 0.667 0.600
 Kd 0.867 0.667 0.600
 Ks 0.05 0.05 0.05
@@ -918,7 +894,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a98
+newmtl roof_10_9_8
 Ka 0.667 0.600 0.533
 Kd 0.667 0.600 0.533
 Ks 0.05 0.05 0.05
@@ -926,7 +902,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_875
+newmtl roof_8_7_5
 Ka 0.533 0.467 0.333
 Kd 0.533 0.467 0.333
 Ks 0.05 0.05 0.05
@@ -934,7 +910,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_644
+newmtl roof_6_4_4
 Ka 0.400 0.267 0.267
 Kd 0.400 0.267 0.267
 Ks 0.05 0.05 0.05
@@ -942,7 +918,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_a66
+newmtl roof_10_6_6
 Ka 0.667 0.400 0.400
 Kd 0.667 0.400 0.400
 Ks 0.05 0.05 0.05
@@ -950,7 +926,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_574
+newmtl roof_5_7_4
 Ka 0.333 0.467 0.267
 Kd 0.333 0.467 0.267
 Ks 0.05 0.05 0.05
@@ -958,7 +934,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_b75
+newmtl roof_11_7_5
 Ka 0.733 0.467 0.333
 Kd 0.733 0.467 0.333
 Ks 0.05 0.05 0.05
@@ -966,7 +942,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_855
+newmtl roof_8_5_5
 Ka 0.533 0.333 0.333
 Kd 0.533 0.333 0.333
 Ks 0.05 0.05 0.05
@@ -974,7 +950,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_fee
+newmtl roof_15_14_14
 Ka 1.000 0.933 0.933
 Kd 1.000 0.933 0.933
 Ks 0.05 0.05 0.05
@@ -982,7 +958,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl wall_bcc
+newmtl wall_11_12_12
 Ka 0.733 0.800 0.800
 Kd 0.733 0.800 0.800
 Ks 0.05 0.05 0.05
@@ -990,7 +966,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_898
+newmtl roof_8_9_8
 Ka 0.533 0.600 0.533
 Kd 0.533 0.600 0.533
 Ks 0.05 0.05 0.05
@@ -998,7 +974,7 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_787
+newmtl roof_7_8_7
 Ka 0.467 0.533 0.467
 Kd 0.467 0.533 0.467
 Ks 0.05 0.05 0.05
@@ -1006,9 +982,9 @@ Ns 10
 d 1.0
 illum 2
 
-newmtl roof_664
-Ka 0.400 0.400 0.267
-Kd 0.400 0.400 0.267
+newmtl roof_11_10_9
+Ka 0.733 0.667 0.600
+Kd 0.733 0.667 0.600
 Ks 0.05 0.05 0.05
 Ns 10
 d 1.0

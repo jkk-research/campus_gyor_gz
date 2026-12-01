@@ -16,6 +16,7 @@ def generate_launch_description():
     bringup = get_package_share_directory('campus_gyor_gz_bringup')
     return LaunchDescription([
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument('bridge', default_value='true'),
         DeclareLaunchArgument('buildings', default_value='true'),
         DeclareLaunchArgument('trees', default_value='true'),
         DeclareLaunchArgument('lamps', default_value='true'),
@@ -24,6 +25,7 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(bringup, 'launch', 'campus_gyor.launch.py')),
             launch_arguments={
+                'bridge': LaunchConfiguration('bridge'),
                 'headless': LaunchConfiguration('headless'),
                 'render_engine': LaunchConfiguration('render_engine'),
                 'buildings': LaunchConfiguration('buildings'),
