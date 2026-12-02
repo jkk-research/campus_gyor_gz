@@ -1,4 +1,4 @@
-# `campus_gyor_gz` ROS 2 Gazebo package
+# `campus_gyor_gz` ROS 2 Gazebo packages
 
 <p>
   <a href="LICENSE"><img alt="License: BSD-3-Clause" src="https://img.shields.io/badge/license-BSD--3--Clause-c94c32?style=flat-square"></a>
