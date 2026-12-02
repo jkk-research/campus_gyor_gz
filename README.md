@@ -1,6 +1,6 @@
-# campus_gyor_gz
+# `campus_gyor_gz` ROS 2 Gazebo package
 
-<p align="center">
+<p>
   <a href="LICENSE"><img alt="License: BSD-3-Clause" src="https://img.shields.io/badge/license-BSD--3--Clause-c94c32?style=flat-square"></a>
   <a href="https://docs.ros.org/en/humble/"><img alt="ROS 2: Humble" src="https://img.shields.io/badge/ros2-humble-34aec5?style=flat-square"></a>
   <a href="https://ignitionrobotics.org/docs/fortress"><img alt="Ignition Gazebo: Fortress" src="https://img.shields.io/badge/ignition-gazebo%20fortress-ff6600?style=flat-square"></a>
