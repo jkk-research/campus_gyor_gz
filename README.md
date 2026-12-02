@@ -8,7 +8,7 @@
 
 
 Ignition Gazebo **Fortress** + ROS 2 **Humble** simulation of the Győr campus,
-built from `pointcloud_map_2026_07_20.pcd` and the lanelet2 maps.
+built from [`pointcloud_map_2026_07_20.pcd`](https://github.com/jkk-research/lanelet2_maps) a and the lanelet2 maps.
 
 The Gazebo world frame **is** the `map` frame of the PCD / lanelet2 maps
 (x, y, z in metres), so lanelet coordinates can be used directly in Gazebo.
