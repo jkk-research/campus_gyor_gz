@@ -83,7 +83,7 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
-    <!-- mounds in front of the library, bus shelters, stair and wall at Uveges -->
+    <!-- mounds, bus shelters, stair and wall at Uveges, roundabout islands (church, Spar, Sziget), Jedlik bridge sidewalks and railings -->
     <include>
       <uri>model://campus_gyor_street_details</uri>
       <name>campus_gyor_street_details</name>

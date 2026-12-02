@@ -1,3 +1,107 @@
+newmtl walk
+Ka 0.72 0.71 0.68
+Kd 0.72 0.71 0.68
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl cycle
+Ka 0.62 0.25 0.24
+Kd 0.62 0.25 0.24
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl steel
+Ka 0.76 0.78 0.8
+Kd 0.76 0.78 0.8
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl mast_grey
+Ka 0.62 0.63 0.64
+Kd 0.62 0.63 0.64
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl bush_red
+Ka 0.36 0.2 0.24
+Kd 0.36 0.2 0.24
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl bush_light
+Ka 0.52 0.62 0.32
+Kd 0.52 0.62 0.32
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl bush_dark
+Ka 0.2 0.36 0.18
+Kd 0.2 0.36 0.18
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl crown
+Ka 0.3 0.52 0.22
+Kd 0.3 0.52 0.22
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl trunk
+Ka 0.36 0.27 0.2
+Kd 0.36 0.27 0.2
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl mast
+Ka 0.93 0.78 0.18
+Kd 0.93 0.78 0.18
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl lamp
+Ka 0.16 0.16 0.17
+Kd 0.16 0.16 0.17
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl sign_red
+Ka 0.8 0.1 0.1
+Kd 0.8 0.1 0.1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl sign_white
+Ka 0.94 0.94 0.94
+Kd 0.94 0.94 0.94
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
 newmtl grass
 Ka 0.4 0.58 0.28
 Kd 0.4 0.58 0.28

@@ -169,14 +169,23 @@ with table sets on the terrace in front of Üveges; the sets at their lidar
 positions, the parasols (not in the scan) over them, looks from a photo. Collision:
 poles and tables.
 
-**Mounds, bus shelters, stair and wall** – `generate_street_details.py`, model
+**Mounds, bus shelters, stair, wall, roundabout islands, bridge** – `generate_street_details.py`, model
 `campus_gyor_street_details`: the four planted mounds of the library forecourt
 (position, size and height from the PCD; their trees are `EXTRA_TREES` of
 `generate_trees.py` at the lidar trunks) and the two bus shelters of the stop
 Széchenyi István Egyetem (position and roof from the PCD, looks from a photo).
 Also the concrete stair and the retaining wall east of Üveges (lines, width and
 wall top from the PCD, railings from a photo; the stair is ~1.2 m longer than the
-real one because the ground grid smooths the slope). Visual + collision.
+real one because the ground grid smooths the slope), and the roundabout island
+west of the Szentháromság-templom: four ball trees (crowns from the PCD), the
+yellow lighting mast (19 m, from a photo) with its sign column, and the three
+chevron signs found at the kerb; and the roundabout in front of the Spar: the
+island as a low dome (profile from the PCD, 0.85 m high) with a kerb, the same
+mast and the eight chevron signs found at the kerb; and the Sziget roundabout:
+raised island, grey mast, the white district sign and five bushes at the scanned
+positions; and on the Jedlik bridge the sidewalks with kerbs and red cycle
+lanes, the steel railings and a deck slab (railing lines, sidewalk widths
+4.27 / 4.13 m, kerb 0.33 m and levels fitted to the PCD). Visual + collision.
 
 **Hooks** – `generate_hooks.py`, model `campus_gyor_hooks`: named poses for
 the entity tree (nested models with one empty link – no visual, no collision,
