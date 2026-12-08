@@ -10,6 +10,10 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <exec_depend>campus_gyor_gz_gazebo</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <!-- https://github.com/jkk-research/lanelet2_rviz2 -->
+  <exec_depend>lanelet2_rviz2</exec_depend>
+  <exec_depend>rviz2</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

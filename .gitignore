@@ -53,3 +53,6 @@ CATKIN_IGNORE
 # Hidden folders (local tool settings)
 .*/
 __pycache__/
+
+# Downloaded Lanelet2 maps
+*.osm
