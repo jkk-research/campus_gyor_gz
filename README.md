@@ -21,7 +21,7 @@ The Gazebo world frame **is** the `map` frame of the PCD / lanelet2 maps
 |---|---|
 | `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`; generator scripts |
 | `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `config/bridge.yaml`, `gazebo.launch.py` (Gazebo + `ros_gz_bridge`: `/clock`, car `cmd_vel` / `odom` / `tf`) |
-| `campus_gyor_gz_bringup` | top-level launch (`campus_gyor.launch.py`) |
+| `campus_gyor_gz_bringup` | top-level launch (`campus_gyor.launch.py`), RViz2 config & launch (`config/campus_gyor.rviz`, `rviz.launch.py`), Lanelet2 marker launch (`lanelet.launch.py`) |
 | `campus_gyor_gz_application` | application layer (vehicles, scenarios) – placeholder for now |
 
 ## Build & run
@@ -38,8 +38,36 @@ Launch arguments: `headless:=true` (server only), `buildings:=false` /
 `ground_texture_simple:=false` (the simulator's full ground colours with its own
 roads as a reference, instead of the plain green ground), `render_engine:=ogre2|ogre`
 (default `ogre2`), `mesa_gl_override:=4.5` (gazebo.launch.py),
-`bridge:=false` (no `ros_gz_bridge`). If `ros_gz_bridge` is not installed, the
+`bridge:=false` (no `ros_gz_bridge`), `rviz:=true` (start RViz2 with
+`campus_gyor_gz_bringup/config/campus_gyor.rviz`), `lanelet:=true` (publish
+`/lanelet_markers` via `lanelet2_rviz2`, optionally with
+`lanelet_download:=true`). If `ros_gz_bridge` is not installed, the
 launch prints an error and Gazebo starts without ROS 2 topics.
+
+### RViz2 and Lanelet2 markers
+
+RViz2 alone (e.g. when the simulation is already running):
+
+```bash
+ros2 launch campus_gyor_gz_bringup rviz.launch.py
+```
+
+Publish the Lanelet2 map on `/lanelet_markers` (`MarkerArray`, via
+`lanelet2_rviz2`; the `.osm` file is not stored in the repository and defaults to
+`~/.cache/campus_gyor_gz/lanelet2_map_2026_12_03.osm`):
+
+```bash
+# Download with wget on first run (or download manually into ~/.cache/campus_gyor_gz/)
+ros2 launch campus_gyor_gz_bringup lanelet.launch.py download:=true
+# Manual wget equivalent:
+# wget -P ~/.cache/campus_gyor_gz https://raw.githubusercontent.com/jkk-research/lanelet2_maps/refs/heads/main/GyorUni/lanelet2_map_2026_12_03.osm
+```
+
+Both together with Gazebo:
+
+```bash
+ros2 launch campus_gyor_gz_bringup campus_gyor.launch.py rviz:=true lanelet:=true
+```
 
 WSL2 note: Mesa's d3d12 driver reports OpenGL 4.2, so ogre2 aborts
 (`GL3PlusTextureGpu::copyTo`) and the legacy `ogre` engine flickers in the
