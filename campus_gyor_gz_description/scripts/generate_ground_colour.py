@@ -28,6 +28,11 @@ everywhere, the built-up layers (plazas, parking areas, roads, paths, rail,
 stalls) one shade of green darker, water and the river-bank sand in their own
 colours. The roads are the lanelet asphalt of the road model on top.
 
+--from-obj: no data.js – the colour areas are read back from an earlier output of
+this script (its triangles by material) and cut into the present ground mesh,
+the ground outside them is grass (e.g. after the ground grew, generate_ground.py
+--lanelet).
+
 Writes models/campus_gyor_ground/meshes/ground_colour.{obj,mtl}, with --simple
 ground_colour_simple.{obj,mtl}.
 """
@@ -89,11 +94,34 @@ def read_obj(path):
     return np.array(V), np.array(F)
 
 
+def colours_from_obj(path):
+    """Earlier output of this script -> {colour: xy area}, the skirts (BANK) left out."""
+    V, groups, col = [], {}, None
+    for line in open(path):
+        if line.startswith("v "):
+            V.append([float(t) for t in line.split()[1:3]])
+        elif line.startswith("usemtl "):
+            col = "#" + line.split()[1][2:]
+            groups.setdefault(col, [])
+        elif line.startswith("f "):
+            groups[col].append([int(t.split("/")[0]) - 1 for t in line.split()[1:4]])
+    V = np.array(V)
+    out = {}
+    for col, F in groups.items():
+        if col == BANK:
+            continue
+        P = shapely.polygons(V[np.array(F)])
+        P = P[shapely.area(P) > 1e-6]
+        out[col] = shapely.union_all(P, grid_size=1e-3)
+    return out
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     models = os.path.join(os.path.dirname(here), "models")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("sim_data", help="Science Park II simulator data.js (02_forras/src/data.js)")
+    p.add_argument("sim_data", nargs="?", help="Science Park II simulator data.js (02_forras/src/data.js)")
+    p.add_argument("--from-obj", default=None, help="colour areas from an earlier output instead of data.js")
     p.add_argument("--ground", default=os.path.join(models, "campus_gyor_ground", "meshes", "ground.obj"))
     p.add_argument("--displacement", default=os.path.join(models, "campus_gyor_buildings", "sim_displacement.npz"))
     p.add_argument("--out", default=None, help="default: models/campus_gyor_ground/meshes/ground_colour[_simple].obj")
@@ -103,14 +131,11 @@ def main():
     p.add_argument("--shade", type=float, default=0.92, help="colour factor (the simulator's light colours glare)")
     p.add_argument("--preview", default=None, help="top view PNG")
     args = p.parse_args()
+    if not args.sim_data and not args.from_obj:
+        p.error("give data.js or --from-obj")
     if args.out is None:
         args.out = os.path.join(models, "campus_gyor_ground", "meshes",
                                 "ground_colour_simple.obj" if args.simple else "ground_colour.obj")
-
-    d = load_sim_data(args.sim_data)
-    M = sim_to_map_affine(d["meta"])
-    disp = Displacement.load(args.displacement) if os.path.exists(args.displacement) else None
-    log(f"displacement field: {'yes' if disp else 'no (projection only)'}")
 
     V, F = read_obj(args.ground)
     e1, e2 = V[F[:, 1], :2] - V[F[:, 0], :2], V[F[:, 2], :2] - V[F[:, 0], :2]
@@ -120,84 +145,96 @@ def main():
     lo, hi = V[:, :2].min(0) - 30, V[:, :2].max(0) + 30
     log(f"ground: {len(top)} surface triangles, {len(skirt)} skirt triangles")
 
-    def conv(flat):
-        P = np.asarray(flat, float).reshape(-1, 2) / 10.0
-        P = np.c_[P, np.ones(len(P))] @ M
-        return P
-
-    def near(P):
-        return not ((P.max(0) < lo).any() or (P.min(0) > hi).any())
-
-    def corr(P):
-        return P + disp(P) if disp is not None else P
-
-    def polys(rings_list):
-        out = []
-        for rings in rings_list:
-            R = [conv(r) for r in rings]
-            if len(R[0]) >= 3 and near(R[0]):
-                g = Polygon(corr(R[0]), [corr(r) for r in R[1:] if len(r) >= 3]).buffer(0)
-                out.append(g)
-        return shapely.unary_union(out) if out else Polygon()
-
-    def lines(Ps, width):
-        g = [LineString(P).buffer(width / 2, quad_segs=4) for P in Ps if len(P) >= 2]
-        return shapely.unary_union(g) if g else Polygon()
-
-    # paint order of SP.drawStatic, bottom to top: (colour, geometry)
-    log("simulator layers")
-    layers = []
-    for key, col in GREEN.items():
-        if key in d["green"]:
-            layers.append((col, polys(d["green"][key])))
-    water = shapely.union(polys(d["water"]),
-                          lines([corr(P) for P in map(conv, d["streams"]) if near(P)], 3.0))
-    layers.append((WATER, water))
-    layers.append((PLAZA, polys([[q] for q in d["plaza"]])))
-    layers.append((PARKING, polys([[q["p"]] for q in d["parking"]])))
-    roads = [(r["k"], bool(r.get("b")), corr(P)) for r in d["roads"] for P in [conv(r["p"])] if near(P)]
-
-    def stroke(kind, casing):
-        ls = [P for k, b, P in roads if k == kind and not b]
-        return (ROADS[kind][1 if casing else 0], lines(ls, ROAD_W[kind] + (0.9 if casing else 0.0)))
-
-    layers += [stroke("D", True), stroke("D", False)]
-    for kind, col, w in PATHS:
-        layers.append((col, lines([P for k, b, P in roads if k == kind], w)))
-    order = ["V", "R", "T", "S", "P"]
-    layers += [stroke(k, True) for k in order] + [stroke(k, False) for k in order]
-    layers.append((RAIL[0], lines([corr(P) for P in map(conv, d["rail"]) if near(P)], RAIL[1])))
-    pads = []
-    for pk in d["parks"]:
-        st = pk.get("st")
-        if not st or not (int(pk.get("m") or 1) & 1) or pk.get("k") in ("sp_pub", "sp_priv"):
-            continue
-        S = np.asarray(st, float).reshape(-1, 3)
-        xy, an = corr(conv(S[:, :2].ravel())), S[:, 2] / 1000.0
-        for (sx, sy), a in zip(xy, an):
-            u, v = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
-            c = np.array([sx, sy])
-            pads.append(Polygon([c - 2.65 * u + 1.3 * v, c + 2.65 * u + 1.3 * v,
-                                 c + 2.65 * u - 1.3 * v, c - 2.65 * u - 1.3 * v]))
-    layers.append((STALL, shapely.unary_union(pads) if pads else Polygon()))
-    log(f"  {len(layers)} layers, {len(pads)} parking stalls")
-
-    bg = BG
-    if args.simple:
-        layers = [(simple_colour(c), g) for c, g in layers]
-        bg = simple_colour(BG)
-
-    # disjoint pieces: an upper layer cuts all lower ones; same colours merged
     ground_area = shapely.unary_union(tri_poly)
-    covered, vis = Polygon(), {}
-    for col, g in reversed(layers):
-        g = shapely.intersection(g, ground_area).simplify(args.simplify)
-        if g.is_empty:
-            continue
-        piece = g.difference(covered)
-        covered = shapely.union(covered, g)
-        vis[col] = shapely.union(vis[col], piece) if col in vis else piece
-    vis[bg] = shapely.union(vis[bg], ground_area.difference(covered)) if bg in vis else ground_area.difference(covered)
+    if args.from_obj:
+        log(f"colour areas from {args.from_obj}")
+        bg = simple_colour(BG) if args.simple else BG
+        vis = {col: shapely.intersection(g, ground_area) for col, g in colours_from_obj(args.from_obj).items()}
+        covered = shapely.union_all([g for col, g in vis.items() if col != bg])
+        vis[bg] = ground_area.difference(covered)  # the old grass and the new ground
+    else:
+        d = load_sim_data(args.sim_data)
+        M = sim_to_map_affine(d["meta"])
+        disp = Displacement.load(args.displacement) if os.path.exists(args.displacement) else None
+        log(f"displacement field: {'yes' if disp else 'no (projection only)'}")
+
+        def conv(flat):
+            P = np.asarray(flat, float).reshape(-1, 2) / 10.0
+            P = np.c_[P, np.ones(len(P))] @ M
+            return P
+
+        def near(P):
+            return not ((P.max(0) < lo).any() or (P.min(0) > hi).any())
+
+        def corr(P):
+            return P + disp(P) if disp is not None else P
+
+        def polys(rings_list):
+            out = []
+            for rings in rings_list:
+                R = [conv(r) for r in rings]
+                if len(R[0]) >= 3 and near(R[0]):
+                    g = Polygon(corr(R[0]), [corr(r) for r in R[1:] if len(r) >= 3]).buffer(0)
+                    out.append(g)
+            return shapely.unary_union(out) if out else Polygon()
+
+        def lines(Ps, width):
+            g = [LineString(P).buffer(width / 2, quad_segs=4) for P in Ps if len(P) >= 2]
+            return shapely.unary_union(g) if g else Polygon()
+
+        # paint order of SP.drawStatic, bottom to top: (colour, geometry)
+        log("simulator layers")
+        layers = []
+        for key, col in GREEN.items():
+            if key in d["green"]:
+                layers.append((col, polys(d["green"][key])))
+        water = shapely.union(polys(d["water"]),
+                              lines([corr(P) for P in map(conv, d["streams"]) if near(P)], 3.0))
+        layers.append((WATER, water))
+        layers.append((PLAZA, polys([[q] for q in d["plaza"]])))
+        layers.append((PARKING, polys([[q["p"]] for q in d["parking"]])))
+        roads = [(r["k"], bool(r.get("b")), corr(P)) for r in d["roads"] for P in [conv(r["p"])] if near(P)]
+
+        def stroke(kind, casing):
+            ls = [P for k, b, P in roads if k == kind and not b]
+            return (ROADS[kind][1 if casing else 0], lines(ls, ROAD_W[kind] + (0.9 if casing else 0.0)))
+
+        layers += [stroke("D", True), stroke("D", False)]
+        for kind, col, w in PATHS:
+            layers.append((col, lines([P for k, b, P in roads if k == kind], w)))
+        order = ["V", "R", "T", "S", "P"]
+        layers += [stroke(k, True) for k in order] + [stroke(k, False) for k in order]
+        layers.append((RAIL[0], lines([corr(P) for P in map(conv, d["rail"]) if near(P)], RAIL[1])))
+        pads = []
+        for pk in d["parks"]:
+            st = pk.get("st")
+            if not st or not (int(pk.get("m") or 1) & 1) or pk.get("k") in ("sp_pub", "sp_priv"):
+                continue
+            S = np.asarray(st, float).reshape(-1, 3)
+            xy, an = corr(conv(S[:, :2].ravel())), S[:, 2] / 1000.0
+            for (sx, sy), a in zip(xy, an):
+                u, v = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
+                c = np.array([sx, sy])
+                pads.append(Polygon([c - 2.65 * u + 1.3 * v, c + 2.65 * u + 1.3 * v,
+                                     c + 2.65 * u - 1.3 * v, c - 2.65 * u - 1.3 * v]))
+        layers.append((STALL, shapely.unary_union(pads) if pads else Polygon()))
+        log(f"  {len(layers)} layers, {len(pads)} parking stalls")
+
+        bg = BG
+        if args.simple:
+            layers = [(simple_colour(c), g) for c, g in layers]
+            bg = simple_colour(BG)
+
+        # disjoint pieces: an upper layer cuts all lower ones; same colours merged
+        covered, vis = Polygon(), {}
+        for col, g in reversed(layers):
+            g = shapely.intersection(g, ground_area).simplify(args.simplify)
+            if g.is_empty:
+                continue
+            piece = g.difference(covered)
+            covered = shapely.union(covered, g)
+            vis[col] = shapely.union(vis[col], piece) if col in vis else piece
+        vis[bg] = shapely.union(vis[bg], ground_area.difference(covered)) if bg in vis else ground_area.difference(covered)
 
     # cut into the ground triangles, triangulate, lift onto the triangle planes
     log("cutting into the ground triangles")

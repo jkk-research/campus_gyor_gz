@@ -10,7 +10,8 @@ RViz): this script starts its node on the given .osm, takes the latched
     not paint on the road)
   * the flat (z = 0) triangles are subdivided (longest edge <= --max-edge) and
     draped on the ground mesh, a few centimetres above it, so they follow the terrain
-  * triangles outside the ground mesh are dropped
+  * every layer is clipped to the ground outline shrunk by --edge-margin m, so the
+    lanelets that run on beyond the modelled area end inside it, not on its rim
   * the asphalt is widened by --widen m on both sides (union of the road
     triangles, buffered, re-triangulated), so it covers the simulator's road
     painted on the ground below it, which is a little off the lanelets
@@ -139,7 +140,35 @@ def read_ground(path):
     remap = -np.ones(len(V), np.int64)
     remap[used] = np.arange(len(used))
     V, F = V[used], remap[F]
-    return LinearTriInterpolator(Triangulation(V[:, 0], V[:, 1], F), V[:, 2])
+    import shapely
+    outline = shapely.unary_union(shapely.polygons(V[F][:, :, :2])).buffer(0.01).buffer(-0.01)
+    # slivers between the triangles leave pinholes in the union: drop holes < 1 m2
+    outline = shapely.union_all([shapely.Polygon(q.exterior, [r for r in q.interiors if shapely.Polygon(r).area >= 1.0])
+                                 for q in shapely.get_parts(outline)])
+    return LinearTriInterpolator(Triangulation(V[:, 0], V[:, 1], F), V[:, 2]), outline
+
+
+def triangulate(g):
+    """(Multi)Polygon -> triangle soup (n,3,2)."""
+    import shapely
+    tris = shapely.get_parts(shapely.constrained_delaunay_triangles(g))
+    if not len(tris):
+        return np.zeros((0, 3, 2))
+    return shapely.get_coordinates(shapely.get_exterior_ring(tris)).reshape(len(tris), 4, 2)[:, :3]
+
+
+def clip(T, C, area):
+    """Triangle soup (n,3,2) cut to area; triangles inside kept as they are, the others re-triangulated."""
+    import shapely
+    P = shapely.polygons(T)
+    shapely.prepare(area)
+    inside = shapely.contains(area, P)
+    out_T, out_C = [T[inside]], [C[inside]]
+    for i in np.flatnonzero(~inside & shapely.intersects(area, P)):
+        W = triangulate(shapely.intersection(P[i], area))
+        out_T.append(W)
+        out_C.append(np.repeat(C[i:i + 1], len(W), axis=0))
+    return np.concatenate(out_T), np.concatenate(out_C)
 
 
 def widen(T, C, width):
@@ -147,8 +176,7 @@ def widen(T, C, width):
     import shapely
     P = shapely.polygons(T)
     g = shapely.unary_union(P[shapely.area(P) > 1e-6]).buffer(width, quad_segs=4).simplify(0.05)
-    tris = shapely.get_parts(shapely.constrained_delaunay_triangles(g))
-    W = shapely.get_coordinates(shapely.get_exterior_ring(tris)).reshape(len(tris), 4, 2)[:, :3]
+    W = triangulate(g)
     return W, np.repeat(C[:1], len(W), axis=0)
 
 
@@ -245,6 +273,8 @@ def main():
     p.add_argument("--max-edge", type=float, default=2.5, help="longest triangle edge after draping [m]")
     p.add_argument("--timeout", type=float, default=60.0)
     p.add_argument("--widen", type=float, default=1.5, help="asphalt grown on both sides [m]")
+    p.add_argument("--edge-margin", type=float, default=3.0,
+                   help="paint kept this far inside the ground outline [m]")
     args = p.parse_args()
 
     if args.markers:
@@ -255,13 +285,17 @@ def main():
         layers = capture_markers(os.path.abspath(args.osm), args.timeout)
 
     log("draping on the ground")
-    ground = read_ground(args.ground)
+    ground, outline = read_ground(args.ground)
+    area = outline.buffer(-args.edge_margin)
     groups = {}
     for ns, (T, C) in layers.items():
         if ns == "road" and args.widen > 0:
             n0 = len(T)
             T, C = widen(T, C, args.widen)
             log(f"  road: widened by {args.widen} m, {n0} -> {len(T)} triangles")
+        n0 = len(T)
+        T, C = clip(T, C, area)
+        log(f"  {ns}: clipped {args.edge_margin} m inside the ground outline, {n0} -> {len(T)} triangles")
         T, C = subdivide(T, C, args.max_edge)
         z = np.asarray(ground(T[..., 0].ravel(), T[..., 1].ravel()).filled(np.nan)).reshape(-1, 3)
         ok = np.isfinite(z).all(1)

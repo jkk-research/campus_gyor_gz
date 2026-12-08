@@ -5,6 +5,10 @@ Inputs
   * ground-only PCD (x y z intensity, float32, binary) – terrain heights
   * area map image + georeference (data/area_map.png, data/area_map_georef.yaml)
     – which area is modelled (non-black), which part is river (blue)
+  * optional lanelet2 map (--lanelet): the modelled land is grown to cover every
+    lanelet (+ --lanelet-margin m) that runs on beyond the area map, the lanelet
+    node elevations anchor the heights there (only on the grown land) where the
+    ground cloud has no points
 
 Pipeline
   1. Masks on a 1 m grid in the map frame:
@@ -101,6 +105,31 @@ def write_obj(path, verts, normals, faces, name, uv=None):
             f.write("".join(f"f {a}//{a} {b}//{b} {c}//{c}\n" for a, b, c in faces + 1))
         else:
             f.write("".join(f"f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}\n" for a, b, c in faces + 1))
+
+
+def read_lanelets(path):
+    """lanelet2 .osm -> (union of the lanelet polygons, node x y z) in the map frame."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(path).getroot()
+    nodes = {}
+    for n in root.findall("node"):
+        t = {k.get("k"): k.get("v") for k in n.findall("tag")}
+        if "local_x" in t:
+            nodes[n.get("id")] = (float(t["local_x"]), float(t["local_y"]), float(t.get("ele", "nan")))
+    ways = {w.get("id"): [nodes[x.get("ref")] for x in w.findall("nd") if x.get("ref") in nodes]
+            for w in root.findall("way")}
+    polys, used = [], set()
+    for rel in root.findall("relation"):
+        t = {k.get("k"): k.get("v") for k in rel.findall("tag")}
+        if t.get("type") != "lanelet":
+            continue
+        m = {x.get("role"): x.get("ref") for x in rel.findall("member")}
+        L, R = ways.get(m.get("left")), ways.get(m.get("right"))
+        if L and R and len(L) > 1 and len(R) > 1:
+            polys.append(Polygon([p[:2] for p in L] + [p[:2] for p in R[::-1]]).buffer(0))
+            used.update(map(tuple, L + R))
+    xyz = np.array(sorted(used), float)
+    return shapely.unary_union(polys), xyz[np.isfinite(xyz[:, 2])]
 
 
 # ------------------------------------------------------------------------ grid
@@ -489,8 +518,18 @@ def main():
     p.add_argument("--min-water-halfwidth", type=float, default=3.5, help="thinner blue = cycle path [m]")
     p.add_argument("--min-deck-area", type=float, default=300.0)
     p.add_argument("--min-land-area", type=float, default=500.0)
+    p.add_argument("--lanelet", default=None, help="lanelet2 .osm: grow the land to cover its lanelets")
+    p.add_argument("--lanelet-margin", type=float, default=15.0, help="land around the lanelets [m]")
+    p.add_argument("--lanelet-dz", type=float, default=0.14,
+                   help="lanelet node elevation above the ground (median over the scanned area) [m]")
     p.add_argument("--preview", default=None, help="write a preview PNG here")
     args = p.parse_args()
+    lanes = None
+    if args.lanelet:
+        lanes, lane_xyz = read_lanelets(args.lanelet)
+        lanes = lanes.buffer(args.lanelet_margin, quad_segs=8)
+        log(f"lanelets {args.lanelet}: {len(lane_xyz)} nodes, area + {args.lanelet_margin:g} m "
+            f"{lanes.area / 1e4:.1f} ha")
 
     with open(args.georef) as fh:
         georef = yaml.safe_load(fh)
@@ -498,8 +537,12 @@ def main():
     a, b, tx, ty = (georef[k] for k in ("a", "b", "tx", "ty"))
     cu, cv = np.array([0, w, 0, w]), np.array([0, 0, h, h])
     cx, cy = a * cu + b * cv + tx, b * cu - a * cv + ty
-    x0, y0 = np.floor(cx.min()) - 5, np.floor(cy.min()) - 5
-    grid = Grid(x0, y0, int(np.ceil((cx.max() + 5 - x0) / args.res)), int(np.ceil((cy.max() + 5 - y0) / args.res)), args.res)
+    bx0, by0, bx1, by1 = cx.min(), cy.min(), cx.max(), cy.max()
+    if lanes is not None:  # the grid also spans the lanelets beyond the area map
+        lx0, ly0, lx1, ly1 = lanes.bounds
+        bx0, by0, bx1, by1 = min(bx0, lx0), min(by0, ly0), max(bx1, lx1), max(by1, ly1)
+    x0, y0 = np.floor(bx0) - 5, np.floor(by0) - 5
+    grid = Grid(x0, y0, int(np.ceil((bx1 + 5 - x0) / args.res)), int(np.ceil((by1 + 5 - y0) / args.res)), args.res)
     log(f"grid {grid.nx} x {grid.ny} cells, origin ({x0:.0f}, {y0:.0f})")
 
     log("area masks from the area map")
@@ -516,6 +559,12 @@ def main():
     land_geom = marked_geom.difference(water_geom)
     land_geom = land_geom.buffer(-1.5, join_style="round").buffer(1.5, join_style="round")  # no slivers
     land_geom = shapely.unary_union([land_geom, deck_geom])
+    if lanes is not None:  # lanelets beyond the area map: land around them (not on the water)
+        extra = lanes.difference(water_geom).difference(land_geom)
+        extra = extra.buffer(-1.5, join_style="round").buffer(1.5, join_style="round")
+        log(f"  land grown by {extra.area / 1e4:.1f} ha around the lanelets")
+        area_land = land_geom  # the area map's land keeps its heights from the cloud alone
+        land_geom = shapely.unary_union([land_geom, extra])
     land_geom = drop_small(land_geom.buffer(0), args.min_land_area).simplify(0.1)
     land = rasterise(grid, land_geom)
     deck = rasterise(grid, deck_geom) & land
@@ -529,7 +578,31 @@ def main():
     del x, y, z
 
     log("heights (outlier rejection + Laplace fill)")
-    zf, known = heights(grid, land, river, deck, count, zmed, args)
+    if lanes is None:
+        zf, known = heights(grid, land, river, deck, count, zmed, args)
+    else:
+        # the area map's land exactly as without --lanelet (buildings, trees stand on it),
+        # the grown land filled from its rim, the cloud and the lanelet node heights
+        base = rasterise(grid, area_land) & land
+        zb, kb = heights(grid, base, river, deck, count, zmed, args)
+        new = land & ~base
+        lc, lz = rasterise_median(grid, lane_xyz[:, 0], lane_xyz[:, 1], lane_xyz[:, 2] - args.lanelet_dz)
+        on_lane = new & (lc > 0) & (count < args.min_points)
+        meas = new & (count >= args.min_points)
+        log(f"  grown land: {new.sum()} cells, {meas.sum()} measured, {on_lane.sum()} from lanelet nodes")
+        z = np.where(base, zb, np.where(meas, zmed, np.where(on_lane, lz, np.nan)))
+        known = base | meas | on_lane
+        zf = laplace_fill(z, known, land)
+        if args.smooth > 0:
+            w = ndimage.gaussian_filter(land.astype(float), args.smooth)
+            zs = ndimage.gaussian_filter(np.where(land, zf, 0.0), args.smooth) / np.maximum(w, 1e-6)
+            zf = np.where(new, zs, zf)
+        zf = np.where(base, zb, zf)
+        known = kb | meas | on_lane
+        # outside: river cells as for the area map, the rest nearest land (bilinear sampling at the outline)
+        zf = np.where(land, zf, zb)
+        _, (iy, ix) = ndimage.distance_transform_edt(~(land | river), return_indices=True)
+        zf = zf[iy, ix]
     log(f"  measured {known.sum() / land.sum() * 100:.1f} % of the land")
 
     log("ground mesh")

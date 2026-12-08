@@ -54,7 +54,7 @@ window looks like a plain `ign gazebo`.
 ## Ground colours and buildings (Science Park II simulator)
 
 Source: the Science Park II traffic simulator package 
-Link: [fecoaiall.github.io/spII](https://fecoaiall.github.io/spII/)
+Link: [fecoaiall.github.io/spII](https://fecoaiall.github.io/spII/) [LICENSE](https://fecoaiall.github.io/spII/LICENSE.html)
 (`ScienceParkII_szimulator_fejlesztoi_csomag_20261123`, `02_forras/src/data.js`,
 OSM-based, internal material of SZE – check before publishing derived data).
 Its coordinates are projected to the map frame exactly
@@ -135,6 +135,17 @@ python3 campus_gyor_gz_description/scripts/generate_ground_colour.py $SP
 python3 campus_gyor_gz_description/scripts/generate_ground_colour.py $SP --simple
 ```
 
+Without `data.js` (e.g. after the ground grew, see `--lanelet` below), the
+colour areas can be read back from the present colour meshes and cut into the
+new ground mesh; ground outside them is grass:
+
+```bash
+M=campus_gyor_gz_description/models/campus_gyor_ground/meshes
+cp $M/ground_colour.obj /tmp/ && cp $M/ground_colour_simple.obj /tmp/
+python3 campus_gyor_gz_description/scripts/generate_ground_colour.py --from-obj /tmp/ground_colour.obj
+python3 campus_gyor_gz_description/scripts/generate_ground_colour.py --from-obj /tmp/ground_colour_simple.obj --simple
+```
+
 Order: `generate_ground.py` → `generate_buildings.py --cache …` →
 `generate_ground_colour.py` → `generate_road.py` → `generate_slide_park.py` →
 `generate_trees.py` (the trees keep off the road model and the slide park) →
@@ -199,7 +210,7 @@ sensors do not see them; select one and use "Move to"):
 | `Uveges` | bld 4025 Üveges, centre of the placed building |
 
 ```bash
-python3 campus_gyor_gz_description/scripts/generate_hooks.py $SP /path/to/lanelet2_map_2026_11_15.osm
+python3 campus_gyor_gz_description/scripts/generate_hooks.py $SP /path/to/lanelet2_map_2026_12_03.osm
 ```
 
 ## Trees
@@ -273,7 +284,8 @@ draped on the ground mesh 3–8 cm above it (visual only, the ground carries
 the collision). The asphalt is widened by 1.5 m on both sides (`--widen`), so
 it covers the simulator's roads on the reference ground, which lie a little
 off the lanelets (side roads that are not in the lanelet map stay visible
-there). ~58 k triangles with `lanelet2_map_2026_11_15.osm`.
+there). Every layer is cut 3 m inside the ground outline (`--edge-margin`), so
+lanelets that run on beyond the modelled area end inside it. ~120 k triangles with `lanelet2_map_2026_12_03.osm`.
 
 `generate_road.py` takes the rendered triangles either from the running node
 (`--osm map.osm`, over ROS 2) or from an offline dump of the same renderer
@@ -283,7 +295,7 @@ there). ~58 k triangles with `lanelet2_map_2026_11_15.osm`.
 source /opt/ros/humble/setup.bash
 cmake -S campus_gyor_gz_description/tools/lanelet_dump -B /tmp/lanelet_dump \
   -DLANELET2_RVIZ2_SRC=$HOME/ros2_ws/src/lanelet2_rviz2 && cmake --build /tmp/lanelet_dump
-/tmp/lanelet_dump/lanelet_dump /path/to/lanelet2_map_2026_11_15.osm /tmp/markers.txt
+/tmp/lanelet_dump/lanelet_dump /path/to/lanelet2_map_2026_12_03.osm /tmp/markers.txt
 python3 campus_gyor_gz_description/scripts/generate_road.py --markers /tmp/markers.txt
 ```
 
@@ -292,7 +304,7 @@ Run it after `generate_ground.py` (the paint follows the ground mesh).
 ## Ground and river (first step)
 
 Inputs:
-* `pointcloud_map_2026_07_20_only_gorund.pcd` – CSF ground filter of the full map
+* `pointcloud_map_2026_07_20_only_ground.pcd` – CSF ground filter of the full map
   (buildings, trees removed),
 * `campus_gyor_gz_description/data/area_map.png` – the marked area
   (non-black = modelled, blue = river), georeferenced by
@@ -311,10 +323,16 @@ Inputs:
    marked area filled by **averaging** (Laplace / harmonic interpolation);
    unmeasured banks slope down to 0.6 m above the water;
 3. ground mesh: constrained Delaunay triangulation of the simplified outline,
-   refined only where the error > 12 cm → **~16 k triangles for 40 ha**,
+   refined only where the error > 12 cm → **~16 k triangles for 42 ha**,
    smooth vertex normals, vertical skirts on the open edges (to below the
    water at the banks, a 1.5 m slab along the bridge deck);
-4. river: one flat mesh at z = −4.0 m (water level estimated from lidar
+4. `--lanelet map.osm`: the land grows to cover every lanelet + 15 m
+   (`--lanelet-margin`) that runs on beyond the area map (1.4 ha with
+   `lanelet2_map_2026_12_03.osm`, not on the water). The area map's land keeps
+   exactly the heights it has without `--lanelet` (buildings, trees stand on
+   it); the grown land is filled from its rim, the cloud and the lanelet node
+   elevations (− 0.14 m, `--lanelet-dz`);
+5. river: one flat mesh at z = −4.0 m (water level estimated from lidar
    returns on the river), **running below the bridge deck** (deck ≈ +5.9 m);
    visual only (no collision).
 
@@ -362,7 +380,8 @@ scikit-image, triangle; quickjs for generate_slide_park.py, fast_simplification 
 
 ```bash
 python3 campus_gyor_gz_description/scripts/generate_ground.py \
-  /path/to/pointcloud_map_2026_07_20_only_gorund.pcd --preview /tmp/ground_preview.png
+  /path/to/pointcloud_map_2026_07_20_only_ground.pcd \
+  --lanelet /path/to/lanelet2_map_2026_12_03.osm --preview /tmp/ground_preview.png
 ```
 
 Heights outside the scanned area (≈ 68 % of the marked land) are
