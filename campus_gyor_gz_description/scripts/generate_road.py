@@ -15,6 +15,7 @@ RViz): this script starts its node on the given .osm, takes the latched
   * the asphalt is widened by --widen m on both sides (union of the road
     triangles, buffered, re-triangulated), so it covers the simulator's road
     painted on the ground below it, which is a little off the lanelets
+  * it is left out where the ramp in front of Igazgatasi epulet begins
   * one mesh per colour, colours are set in the SDF
 
 Input: --osm (needs a sourced ROS 2 environment with lanelet2_rviz2 and working
@@ -28,7 +29,11 @@ import subprocess
 import time
 
 import numpy as np
-from matplotlib.tri import LinearTriInterpolator, Triangulation
+
+from generate_street_details import ENTRANCE_CUT
+from generate_traffic_lanes import read_ground as height_of
+
+RAMP = ENTRANCE_CUT[0]      # its corner beside the parking bay
 
 # layer -> (height above ground [m], colour mapping)
 LAYERS = {
@@ -145,7 +150,7 @@ def read_ground(path):
     # slivers between the triangles leave pinholes in the union: drop holes < 1 m2
     outline = shapely.union_all([shapely.Polygon(q.exterior, [r for r in q.interiors if shapely.Polygon(r).area >= 1.0])
                                  for q in shapely.get_parts(outline)])
-    return LinearTriInterpolator(Triangulation(V[:, 0], V[:, 1], F), V[:, 2]), outline
+    return height_of(path), outline     # not matplotlib's: it refuses the mesh of cut_ground.py
 
 
 def triangulate(g):
@@ -287,6 +292,8 @@ def main():
     log("draping on the ground")
     ground, outline = read_ground(args.ground)
     area = outline.buffer(-args.edge_margin)
+    import shapely      # the ground is sunk below the ramp of Igazgatasi epulet: the road ends beside it
+    area = area.difference(shapely.unary_union(shapely.polygons([RAMP])))
     groups = {}
     for ns, (T, C) in layers.items():
         if ns == "road" and args.widen > 0:
@@ -297,7 +304,7 @@ def main():
         T, C = clip(T, C, area)
         log(f"  {ns}: clipped {args.edge_margin} m inside the ground outline, {n0} -> {len(T)} triangles")
         T, C = subdivide(T, C, args.max_edge)
-        z = np.asarray(ground(T[..., 0].ravel(), T[..., 1].ravel()).filled(np.nan)).reshape(-1, 3)
+        z = np.ma.filled(ground(T[..., 0].ravel(), T[..., 1].ravel()), np.nan).reshape(-1, 3)
         ok = np.isfinite(z).all(1)
         T3 = np.concatenate([T[ok], z[ok, :, None] + LAYERS[ns]], axis=2)
         mats = np.array([material_of(ns, c) for c in C[ok]])

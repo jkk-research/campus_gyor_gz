@@ -1,0 +1,14 @@
+# Traffic of the campus (traffic_node.py)
+traffic_node:
+  ros__parameters:
+    speed_factor: 0.9          # speed of the traffic / speed limit of the lanelet
+    ground_truth_range: 80.0   # [m] objects around each ego
+    ground_truth_rate: 10.0    # [Hz] at most (one message per odometry stamp of the ego)
+    label_size: 3.0            # [m] letter height of the RViz2 labels (marker namespace "label")
+    prediction_horizon: 5.0    # [s] of /traffic/<name>/predicted_path
+    prediction_step: 0.5       # [s]
+    # ego vehicles: the traffic follows them, gives way and passes them when they are parked.
+    # length, width, height, x of the vehicle centre and z of the road relative to the odometry frame
+    egos: [nissan9, lexus3]
+    nissan9: [4.53, 1.76, 1.55, 1.495, -0.33]
+    lexus3: [4.86, 1.90, 1.70, 1.370, -0.345]

@@ -1,0 +1,20 @@
+newmtl glass
+Ka 0.1 0.13 0.16
+Kd 0.1 0.13 0.16
+Ks 0.1 0.1 0.1
+newmtl tyre
+Ka 0.06 0.06 0.06
+Kd 0.06 0.06 0.06
+Ks 0.1 0.1 0.1
+newmtl rim
+Ka 0.55 0.56 0.58
+Kd 0.55 0.56 0.58
+Ks 0.1 0.1 0.1
+newmtl headlight
+Ka 0.92 0.92 0.85
+Kd 0.92 0.92 0.85
+Ks 0.1 0.1 0.1
+newmtl taillight
+Ka 0.6 0.05 0.04
+Kd 0.6 0.05 0.04
+Ks 0.1 0.1 0.1

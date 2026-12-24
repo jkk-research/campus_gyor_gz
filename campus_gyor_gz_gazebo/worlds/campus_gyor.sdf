@@ -52,6 +52,13 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
+    <!-- sidewalks, footpaths, cycle paths, roundabout aprons (visual only) -->
+    <include>
+      <uri>model://campus_gyor_sidewalks</uri>
+      <name>campus_gyor_sidewalks</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
     <!-- buildings layer (Science Park II simulator footprints fitted to the PCD);
          gazebo.launch.py drops this include with buildings:=false -->
     <include>
@@ -90,6 +97,13 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
+    <!-- Hid borozo and the end of Szarvas utca: scenery only, no lanelets there -->
+    <include>
+      <uri>model://campus_gyor_borozo</uri>
+      <name>campus_gyor_borozo</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
     <!-- parasols in front of Uveges -->
     <include>
       <uri>model://campus_gyor_parasols</uri>
@@ -113,7 +127,8 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
-    <!-- vehicles: model origin = rear axle centre, placed on lanelets 44 and 2560 (map frame) -->
+    <!-- vehicles: model origin = rear axle centre (map frame);
+         leaf: on lanelet 44, lexus: parked in the bay in front of Igazgatasi epulet -->
     <include>
       <uri>model://leaf</uri>
       <name>leaf</name>
@@ -123,7 +138,7 @@
     <include>
       <uri>model://lexus</uri>
       <name>lexus</name>
-      <pose>-78.95 -154.36 -0.42 0 0 0.031</pose>
+      <pose>-108.14 -151.06 -0.13 0 -0.03 -3.039</pose>
     </include>
 
     <!-- GUI layout and look: config/gui.config, passed by gazebo.launch.py as gui-config -->

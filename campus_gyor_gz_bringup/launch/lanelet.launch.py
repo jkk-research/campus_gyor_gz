@@ -133,8 +133,8 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'use_elevation',
-            default_value='false',
-            description='Use mapped node elevations instead of flat z = 0',
+            default_value='true',
+            description='Use mapped node elevations (false: flat z = 0, which hides the vehicles below it)',
         ),
         DeclareLaunchArgument(
             'rviz',

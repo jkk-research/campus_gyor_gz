@@ -1,0 +1,635 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 17ebbc2..e27ae73 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -17,7 +17,7 @@ find_package(visualization_msgs REQUIRED)
+ # -----------------------------------------------------------------------------
+ # Executable
+ # -----------------------------------------------------------------------------
+-add_executable(lanelet2_rviz2 src/laneletviz.cpp src/MapRenderer.cpp)
++add_executable(lanelet2_rviz2 src/laneletviz.cpp src/MapRenderer.cpp src/RoadOutline.cpp)
+ 
+ # include your own headers
+ target_include_directories(lanelet2_rviz2 PUBLIC
+diff --git a/README.md b/README.md
+index 2edc3ae..8a83a47 100644
+--- a/README.md
++++ b/README.md
+@@ -11,6 +11,8 @@
+ 
+ ## Features
+ - **Lane boundaries** are solid, or **dashed where a lane change is allowed** (`subtype=dashed` or `lane_change=yes`). Each boundary is drawn once, even if two lanelets share it or carry their own copy, and the dash pattern is fitted to the line so neighbouring lines stay in step.
++- **Road edges** are the outline of the union of all lanelets, so they are drawn once, without loose ends or gaps where lanelets merge (roundabouts, slip roads). Slits below 0.24 m between badly fitting lanelets are closed.
++- **Curved edges**: a curve is fitted through the mapped points of the road edge, so a roundabout mapped with a few points looks round. It passes through every point and leaves the chords by at most about `curve_bulge`; sharp corners stay sharp.
+ - **Crosswalks** are drawn as zebra stripes, clipped to the road surface.
+ - **Turn arrows** are painted on the lane in front of lanelets tagged with `turn_direction`.
+ - **Junctions** are kept quiet: only the outer road edge is drawn, and the possible paths through the junction are shown as faint guide lines.
+@@ -54,6 +56,7 @@ All of them can be changed at runtime.
+ | `speed_color_max` | double | `90.0` | Speed limit that maps to the "fast" end of the tint. |
+ | `line_width` | double | `0.15` | Lane boundary width in metres. |
+ | `dash_length` / `dash_gap` | double | `1.5` / `1.5` | Dash pattern of crossable boundaries in metres. |
++| `curve_bulge` | double | `0.5` | How far a fitted road edge may leave the straight line between two mapped points, in metres. `0` draws the mapped chords exactly. |
+ | `use_elevation` | bool | `false` | `false` draws the map flat at z = 0, which keeps the layers cleanly stacked. `true` uses the mapped heights; where map elements disagree in height, the road can cover markings. |
+ 
+ ## Usage
+diff --git a/include/laneletvisualizer/MapRenderer.hpp b/include/laneletvisualizer/MapRenderer.hpp
+index d881294..b3a6471 100644
+--- a/include/laneletvisualizer/MapRenderer.hpp
++++ b/include/laneletvisualizer/MapRenderer.hpp
+@@ -24,6 +24,7 @@
+ #include <visualization_msgs/msg/marker_array.hpp>
+ 
+ #include "geometry.hpp"
++#include "road_outline.hpp"
+ 
+ namespace laneviz {
+ 
+@@ -37,6 +38,7 @@ namespace laneviz {
+     /// mapped a few cm below the lanes it crosses), and the road then covers
+     /// the paint.
+     bool use_elevation{ false };
++    double curve_bulge{ 0.5 };       ///< how far a fitted road edge may leave the mapped chords [m], 0 = straight chords
+ 
+     Color asphalt{ Color::hex(0x343A46) };
+     Color marking{ Color::hex(0xE9ECF1) };
+@@ -68,6 +70,7 @@ namespace laneviz {
+       Polyline outline;  // left + reversed right
+       double min_x{ 0 }, min_y{ 0 }, max_x{ 0 }, max_y{ 0 };
+       lanelet::Id left_ls{ 0 }, right_ls{ 0 };
++      bool left_virtual{ false }, right_virtual{ false };
+       lanelet::Id start_l{ 0 }, start_r{ 0 }, end_l{ 0 }, end_r{ 0 };  // corner point ids
+       std::string turn;      // turn_direction tag, may be empty
+       double speed{ -1.0 };  // speed limit, < 0 if unknown
+@@ -78,6 +81,7 @@ namespace laneviz {
+ 
+     struct Boundary {
+       MeasuredLine line;
++      double min_x{ 0 }, min_y{ 0 }, max_x{ 0 }, max_y{ 0 };
+       bool crossable{ false };
+       Color color;
+       std::vector<int> users;  // lanes bounded by this line
+@@ -89,7 +93,9 @@ namespace laneviz {
+     void collectBoundaries(const lanelet::LaneletMap& map);
+ 
+     void drawSurfaces();
+-    void drawBoundaries();
++    void drawRoadEdges();
++    void drawInnerLines();
++    void drawLine(const MeasuredLine& line, double from, double to, bool dashed, const Color& color);
+     void drawJunctionPaths();
+     void drawChevrons();
+     void drawTurnArrows();
+@@ -99,6 +105,8 @@ namespace laneviz {
+ 
+     Polyline toPolyline(const lanelet::ConstLineString3d& ls) const;
+     bool onRoad(const Vec3& p) const;
++    /// The mapped line that makes the road edge at p; null at the open end of a lane or along a virtual line.
++    const Boundary* edgeSource(const Vec3& p) const;
+     /// True if p lies well inside a road lanelet other than the ones listed.
+     bool coveredByOtherLane(const Vec3& p, const std::vector<int>& own, double margin) const;
+     /// 'l', 'r' or 's' for the way a junction lane leaves its predecessor.
+@@ -108,6 +116,7 @@ namespace laneviz {
+     Style style_;
+     std::vector<Lane> lanes_;  // drivable lanelets only
+     std::vector<Boundary> boundaries_;
++    std::vector<RingPolygon> outline_;  // edge of the road surface, straight chords
+ 
+     struct Layer {
+       const char* ns;
+diff --git a/include/laneletvisualizer/geometry.hpp b/include/laneletvisualizer/geometry.hpp
+index 66c8f46..15c483c 100644
+--- a/include/laneletvisualizer/geometry.hpp
++++ b/include/laneletvisualizer/geometry.hpp
+@@ -116,6 +116,13 @@ namespace laneviz {
+     return best;
+   }
+ 
++  /// Distance from p to an open polyline.
++  inline double distToLine(const Vec3& p, const Polyline& pl) {
++    double best = 1e18;
++    for (size_t i = 1; i < pl.size(); ++i) best = std::min(best, distToSegment(p, pl[i - 1], pl[i]));
++    return best;
++  }
++
+   /// 2D rigid frame: local +x is "forward", local +y is "left".
+   struct Frame {
+     Vec3 origin;
+@@ -151,13 +158,20 @@ namespace laneviz {
+     }
+ 
+     /// Filled simple polygon (ear clipping in XY, z taken from the vertices).
+-    void polygon(const Polyline& ring, const Color& col, double dz = 0.0) {
+-      if (ring.size() < 3) return;
+-      std::vector<std::vector<std::array<double, 2>>> rings(1);
+-      rings[0].reserve(ring.size());
+-      for (const auto& p : ring) rings[0].push_back({ p.x, p.y });
+-      const std::vector<std::uint32_t> idx = mapbox::earcut<std::uint32_t>(rings);
+-      for (size_t i = 0; i + 2 < idx.size(); i += 3) triangle(ring[idx[i]], ring[idx[i + 1]], ring[idx[i + 2]], col, dz);
++    void polygon(const Polyline& ring, const Color& col, double dz = 0.0) { polygon(std::vector<Polyline>{ ring }, col, dz); }
++
++    /// The same with holes: the first ring is the outer one.
++    void polygon(const std::vector<Polyline>& rings, const Color& col, double dz = 0.0) {
++      if (rings.empty() || rings.front().size() < 3) return;
++      std::vector<std::vector<std::array<double, 2>>> xy;
++      Polyline all;
++      for (const auto& ring : rings) {
++        xy.emplace_back();
++        for (const auto& p : ring) xy.back().push_back({ p.x, p.y });
++        all.insert(all.end(), ring.begin(), ring.end());
++      }
++      const std::vector<std::uint32_t> idx = mapbox::earcut<std::uint32_t>(xy);
++      for (size_t i = 0; i + 2 < idx.size(); i += 3) triangle(all[idx[i]], all[idx[i + 1]], all[idx[i + 2]], col, dz);
+     }
+ 
+     /// Constant-width stroke along a polyline with mitred joins.
+diff --git a/include/laneletvisualizer/road_outline.hpp b/include/laneletvisualizer/road_outline.hpp
+new file mode 100644
+index 0000000..5c0ba71
+--- /dev/null
++++ b/include/laneletvisualizer/road_outline.hpp
+@@ -0,0 +1,26 @@
++#pragma once
++
++// Outline of the whole road surface: the union of all lanelets, with the
++// narrow slits between badly fitting neighbours closed, and its edges fitted
++// with curves through the mapped points.
++
++#include <vector>
++
++#include "geometry.hpp"
++
++namespace laneviz {
++
++  /// Closed rings without a repeated last point; the first one is the outer ring, the others are holes.
++  using RingPolygon = std::vector<Polyline>;
++
++  /// Union of closed polygons. Slits narrower than 2 * close are closed, holes that are nowhere
++  /// min_island [m] wide are filled.
++  /// Heights are taken from the nearest input edge. Empty if the union cannot be computed.
++  std::vector<RingPolygon> roadOutline(const std::vector<Polyline>& polygons, double close, double min_island);
++
++  /// Curve through the points of a polyline. On points of a circle it gives that circle; it
++  /// leaves the straight chords by at most max_bulge [m], long chords stay practically straight,
++  /// and corners that would need more keep their kink.
++  Polyline fitCurve(const Polyline& pl, bool closed, double max_bulge);
++
++}  // namespace laneviz
+diff --git a/src/MapRenderer.cpp b/src/MapRenderer.cpp
+index 2edae12..29cbf08 100644
+--- a/src/MapRenderer.cpp
++++ b/src/MapRenderer.cpp
+@@ -20,7 +20,11 @@ namespace laneviz {
+ 
+     constexpr double SAMPLE_STEP = 0.25;    // boundary visibility sampling [m]
+     constexpr double COVER_MARGIN = 0.4;    // "well inside another lane" distance [m]
+-    constexpr double EDGE_PROBE = 0.6;      // how far beside a line to look for road [m]
++    constexpr double SLIT = 0.12;           // half width of the slits closed between badly fitting lanelets [m]
++    constexpr double MIN_ISLAND = 0.8;      // gaps in the road that are nowhere this wide are filled [m]
++    constexpr double EDGE_REACH = 1.0;      // furthest mapped line that can explain a road edge [m]
++    constexpr double EDGE_GAP = 1.5;        // shorter breaks in a road edge are closed [m]
++    constexpr double INNER_DEPTH = 0.6;     // a line that never gets this far from the road edge is a copy of it [m]
+     constexpr double MIN_RUN = 1.0;         // shortest visible piece of a partly hidden line [m]
+     constexpr double ARROW_LENGTH = 3.2;    // pavement arrow glyph length [m]
+     constexpr double ARROW_SETBACK = 2.5;   // arrow tip to lane end [m]
+@@ -99,13 +103,17 @@ namespace laneviz {
+     connectLanes();
+     detectJunctions();
+     collectBoundaries(map);
++    std::vector<Polyline> surfaces;
++    for (const Lane& lane : lanes_) surfaces.push_back(lane.outline);
++    outline_ = roadOutline(surfaces, SLIT, MIN_ISLAND);
+ 
+     drawParking(map);
+     drawSurfaces();
+     drawTurnArrows();  // before the chevrons, which keep clear of the arrows
+     drawChevrons();
+     drawJunctionPaths();
+-    drawBoundaries();
++    drawRoadEdges();
++    drawInnerLines();
+     drawCrosswalks(map);
+     drawStopLinesAndSigns(map);
+   }
+@@ -151,6 +159,8 @@ namespace laneviz {
+       Polyline left = toPolyline(lb), right = toPolyline(rb);
+       lane.left_ls = lb.id();
+       lane.right_ls = rb.id();
++      lane.left_virtual = attr(lb, "type") == "virtual";
++      lane.right_virtual = attr(rb, "type") == "virtual";
+       lane.start_l = lb.front().id();
+       lane.start_r = rb.front().id();
+       lane.end_l = lb.back().id();
+@@ -222,6 +232,29 @@ namespace laneviz {
+     return false;
+   }
+ 
++  const MapRenderer::Boundary* MapRenderer::edgeSource(const Vec3& p) const {
++    // Nearest real line against the nearest thing that is no marking: the open
++    // ends of the lanes and virtual lines.
++    double unmarked = EDGE_REACH;
++    for (const Lane& o : lanes_) {
++      if (p.x < o.min_x - EDGE_REACH || p.x > o.max_x + EDGE_REACH || p.y < o.min_y - EDGE_REACH || p.y > o.max_y + EDGE_REACH) continue;
++      unmarked = std::min({ unmarked, distToSegment(p, o.left.pts.front(), o.right.pts.front()), distToSegment(p, o.left.pts.back(), o.right.pts.back()) });
++      if (o.left_virtual) unmarked = std::min(unmarked, distToLine(p, o.left.pts));
++      if (o.right_virtual) unmarked = std::min(unmarked, distToLine(p, o.right.pts));
++    }
++    const Boundary* source = nullptr;
++    double best = unmarked + 0.02;
++    for (const Boundary& bd : boundaries_) {
++      if (p.x < bd.min_x - EDGE_REACH || p.x > bd.max_x + EDGE_REACH || p.y < bd.min_y - EDGE_REACH || p.y > bd.max_y + EDGE_REACH) continue;
++      const double d = distToLine(p, bd.line.pts);
++      if (d < best) {
++        best = d;
++        source = &bd;
++      }
++    }
++    return source;
++  }
++
+   void MapRenderer::detectJunctions() {
+     // A lane is part of a junction if the map says so (turn_direction), or if
+     // most of its centerline runs across some other lane.
+@@ -269,6 +302,14 @@ namespace laneviz {
+       }
+       Boundary bd;
+       bd.line = std::move(line);
++      bd.min_x = bd.min_y = 1e18;
++      bd.max_x = bd.max_y = -1e18;
++      for (const auto& p : bd.line.pts) {
++        bd.min_x = std::min(bd.min_x, p.x);
++        bd.max_x = std::max(bd.max_x, p.x);
++        bd.min_y = std::min(bd.min_y, p.y);
++        bd.max_y = std::max(bd.max_y, p.y);
++      }
+       bd.crossable = crossable;
+       bd.color = attr(ls, "color") == "yellow" ? style_.marking_yellow : style_.marking;
+       bd.users.push_back(lane_index);
+@@ -309,70 +350,133 @@ namespace laneviz {
+   // ---------------------------------------------------------------------------
+ 
+   void MapRenderer::drawSurfaces() {
++    for (const auto& polygon : outline_) {
++      RingPolygon curved;
++      for (const auto& ring : polygon) curved.push_back(fitCurve(ring, true, style_.curve_bulge));
++      road_.mesh.polygon(curved, style_.asphalt, Z_ROAD);
++    }
+     for (const Lane& lane : lanes_) {
+-      road_.mesh.polygon(lane.outline, style_.asphalt, Z_ROAD);
++      if (outline_.empty()) road_.mesh.polygon(lane.outline, style_.asphalt, Z_ROAD);
+       // Junction lanes overlap each other, often with different limits; leave them plain.
+       if (lane.speed >= 0.0 && !lane.junction) speed_.mesh.polygon(lane.outline, Color::mix(style_.asphalt, speedColor(lane.speed), 0.22f), Z_SPEED);
+     }
+   }
+ 
+-  void MapRenderer::drawBoundaries() {
++  void MapRenderer::drawLine(const MeasuredLine& line, double from, double to, bool dashed, const Color& color) {
++    if (!dashed) {
++      lane_lines_.mesh.ribbon(line.sub(from, to), style_.line_width, color, Z_LINE);
++      return;
++    }
++    // Dashed: fit a whole number of periods into the line and centre the
++    // pattern. That makes it independent of the drawing direction, keeps it
++    // continuous across consecutive lanelets and lines up neighbouring lines.
++    const double len = line.length(), nominal = style_.dash_length + style_.dash_gap;
++    const int periods = std::max(1, static_cast<int>(std::lround(len / nominal)));
++    const double period = len / periods;
++    const double dash = period * style_.dash_length / nominal;
++    for (int k = 0; k < periods; ++k) {
++      const double d0 = k * period + (period - dash) / 2.0;
++      const double s0 = std::max(d0, from), s1 = std::min(d0 + dash, to);
++      if (s1 - s0 > 0.05) lane_lines_.mesh.ribbon(line.sub(s0, s1), style_.line_width, color, Z_LINE);
++    }
++  }
++
++  void MapRenderer::drawRoadEdges() {
++    // The edge of the road is the outline of the whole surface, not a selection
++    // of lanelet bounds: it is drawn once, has no loose ends and turns the
++    // corners between two roads. The bounds only tell how it is marked.
++    struct Run { double from, to; const Boundary* source; };
++    for (const auto& polygon : outline_) {
++      for (Polyline ring : polygon) {
++        ring = fitCurve(ring, true, style_.curve_bulge);
++        const int n0 = static_cast<int>(ring.size());
++        // Start at an open end if there is one, so that no run crosses the seam.
++        for (int i = 0; i < n0; ++i) {
++          if (edgeSource(midpoint(ring[i], ring[(i + 1) % n0]))) continue;
++          std::rotate(ring.begin(), ring.begin() + i, ring.end());
++          break;
++        }
++        ring.push_back(ring.front());
++        const MeasuredLine line(std::move(ring));
++        const double len = line.length();
++        const int n = std::max(1, static_cast<int>(std::ceil(len / SAMPLE_STEP)));
++        std::vector<Run> runs;
++        for (int k = 0; k < n; ++k) {
++          const double from = len * k / n, to = len * (k + 1) / n;
++          const Boundary* source = edgeSource(line.at((from + to) / 2.0));
++          const bool same = !runs.empty() && ((!source && !runs.back().source) || (source && runs.back().source
++            && source->crossable == runs.back().source->crossable && source->color == runs.back().source->color));
++          if (same) runs.back().to = to;
++          else runs.push_back({ from, to, source });
++        }
++        // The end of a lane can stick out a little: close such short breaks.
++        for (size_t i = 1; i + 1 < runs.size(); ++i) {
++          if (!runs[i].source && runs[i].to - runs[i].from < EDGE_GAP && runs[i - 1].source) runs[i].source = runs[i - 1].source;
++        }
++        for (size_t i = 0; i < runs.size(); ++i) {
++          Run r = runs[i];
++          if (!r.source) continue;
++          while (i + 1 < runs.size() && runs[i + 1].source && runs[i + 1].source->crossable == r.source->crossable
++            && runs[i + 1].source->color == r.source->color) r.to = runs[++i].to;
++          if (runs.size() == 1 && !r.source->crossable) {
++            Polyline whole(line.pts.begin(), line.pts.end() - 1);
++            lane_lines_.mesh.ribbon(whole, style_.line_width, r.source->color, Z_LINE, /*closed=*/true);
++          }
++          else if (r.source->crossable) {
++            const MeasuredLine part(line.sub(r.from, r.to));
++            drawLine(part, 0.0, part.length(), true, r.source->color);
++          }
++          else {
++            drawLine(line, r.from, r.to, false, r.source->color);
++          }
++        }
++      }
++    }
++  }
++
++  void MapRenderer::drawInnerLines() {
+     for (const Boundary& bd : boundaries_) {
+       const double len = bd.line.length();
+       if (len < 1e-3) continue;
++      // Junctions stay plain inside.
++      if (std::all_of(bd.users.begin(), bd.users.end(), [this](int i) { return lanes_[i].junction; })) continue;
++
++      // Road edges around the line.
++      std::vector<std::pair<Vec3, Vec3>> edges;
++      for (const auto& polygon : outline_) {
++        for (const auto& ring : polygon) {
++          for (size_t i = 0, j = ring.size() - 1; i < ring.size(); j = i++) {
++            const Vec3 &a = ring[j], &b = ring[i];
++            if (std::max(a.x, b.x) > bd.min_x - EDGE_REACH && std::min(a.x, b.x) < bd.max_x + EDGE_REACH &&
++                std::max(a.y, b.y) > bd.min_y - EDGE_REACH && std::min(a.y, b.y) < bd.max_y + EDGE_REACH) edges.emplace_back(a, b);
++          }
++        }
++      }
+ 
+-      // Visible stretches: where the line is not swallowed by another lane's
+-      // surface (that happens inside junctions and merges).
+-      const bool in_junction = std::all_of(bd.users.begin(), bd.users.end(), [this](int i) { return lanes_[i].junction; });
+-      std::vector<std::pair<double, double>> runs;
++      // Visible stretches: inside the road surface and not swallowed by another
++      // lane (that happens where lanes merge).
+       const int n = std::max(1, static_cast<int>(std::ceil(len / SAMPLE_STEP)));
+-      double run_start = -1.0;
++      double run_start = -1.0, depth = 0.0;
+       for (int k = 0; k <= n; ++k) {
+         const double d = len * k / n;
+         const Vec3 p = bd.line.at(d);
+-        bool visible;
+-        if (in_junction) {
+-          // Inside a junction only the outer edge of the road is drawn.
+-          // "Outer" means one side is off the road, also a bit further out, so
+-          // that slivers between badly fitting lanelets do not count.
+-          const Vec3 t = bd.line.direction(d, SAMPLE_STEP);
+-          const auto off_road = [&](double side) {
+-            return !onRoad(Vec3{ p.x - t.y * side, p.y + t.x * side, p.z }) &&
+-              !onRoad(Vec3{ p.x - t.y * 2.0 * side, p.y + t.x * 2.0 * side, p.z });
+-          };
+-          visible = off_road(EDGE_PROBE) || off_road(-EDGE_PROBE);
++        double edge = EDGE_REACH;
++        for (const auto& [a, b] : edges) edge = std::min(edge, distToSegment(p, a, b));
++        const bool visible = edge > 0.5 * style_.line_width && !coveredByOtherLane(p, bd.users, COVER_MARGIN);
++        if (visible && run_start < 0.0) {
++          run_start = d;
++          depth = 0.0;
+         }
+-        else {
+-          visible = !coveredByOtherLane(p, bd.users, COVER_MARGIN);
+-        }
+-        if (visible && run_start < 0.0) run_start = d;
++        if (visible) depth = std::max(depth, edge);
+         if (run_start >= 0.0 && (!visible || k == n)) {
+           const double run_end = visible ? d : len * (k - 1) / n;
+           // Short leftovers are sampling noise around lane corners, not markings.
+-          if (run_end - run_start >= std::min(MIN_RUN, 0.999 * len)) runs.emplace_back(run_start, run_end);
++          if ((depth > INNER_DEPTH || outline_.empty()) && run_end - run_start >= std::min(MIN_RUN, 0.999 * len)) {
++            drawLine(bd.line, run_start, run_end, bd.crossable, bd.color);
++          }
+           run_start = -1.0;
+         }
+       }
+-
+-      if (!bd.crossable) {
+-        for (const auto& [a, b] : runs) lane_lines_.mesh.ribbon(bd.line.sub(a, b), style_.line_width, bd.color, Z_LINE);
+-        continue;
+-      }
+-
+-      // Dashed: fit a whole number of periods into the line and centre the
+-      // pattern. That makes it independent of the drawing direction, keeps it
+-      // continuous across consecutive lanelets and lines up neighbouring lines.
+-      const double nominal = style_.dash_length + style_.dash_gap;
+-      const int periods = std::max(1, static_cast<int>(std::lround(len / nominal)));
+-      const double period = len / periods;
+-      const double dash = period * style_.dash_length / nominal;
+-      for (int k = 0; k < periods; ++k) {
+-        const double d0 = k * period + (period - dash) / 2.0, d1 = d0 + dash;
+-        for (const auto& [a, b] : runs) {
+-          const double s0 = std::max(d0, a), s1 = std::min(d1, b);
+-          if (s1 - s0 > 0.05) lane_lines_.mesh.ribbon(bd.line.sub(s0, s1), style_.line_width, bd.color, Z_LINE);
+-        }
+-      }
+     }
+   }
+ 
+diff --git a/src/RoadOutline.cpp b/src/RoadOutline.cpp
+new file mode 100644
+index 0000000..dceedfa
+--- /dev/null
++++ b/src/RoadOutline.cpp
+@@ -0,0 +1,154 @@
++#include "laneletvisualizer/road_outline.hpp"
++
++#define BOOST_ALLOW_DEPRECATED_HEADERS  // Boost 1.74 includes its own deprecated headers
++#include <boost/geometry.hpp>
++#include <boost/geometry/geometries/multi_polygon.hpp>
++#include <boost/geometry/geometries/point_xy.hpp>
++#include <boost/geometry/geometries/polygon.hpp>
++
++namespace laneviz {
++
++  namespace {
++
++    namespace bg = boost::geometry;
++    using BPoint = bg::model::d2::point_xy<double>;
++    using BPolygon = bg::model::polygon<BPoint>;
++    using BMulti = bg::model::multi_polygon<BPolygon>;
++
++    constexpr double MITER_LIMIT = 4.0;
++    constexpr double RING_TOLERANCE = 0.03;       // vertices closer to the line than this are dropped [m]
++    constexpr double MAX_TURN = M_PI / 3;         // sharper vertices are corners, not curves
++    constexpr double STRAIGHT_CHORD = 8.0;        // longer chords are bent less and less [m]
++    constexpr double CURVE_TOLERANCE = 0.02;      // pieces of a curve stay this close to it [m]
++
++    template <typename Geometry>
++    BMulti grow(const Geometry& g, double d) {
++      BMulti out;
++      bg::buffer(g, out, bg::strategy::buffer::distance_symmetric<double>(d), bg::strategy::buffer::side_straight(),
++        bg::strategy::buffer::join_miter(MITER_LIMIT), bg::strategy::buffer::end_flat(), bg::strategy::buffer::point_square());
++      return out;
++    }
++
++    /// Height of the nearest input edge.
++    double heightAt(double x, double y, const std::vector<Polyline>& polygons) {
++      double best = 1e18, z = 0.0;
++      const Vec3 p{ x, y, 0.0 };
++      for (const auto& poly : polygons) {
++        for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
++          const Vec3 &a = poly[j], &b = poly[i];
++          const double d = distToSegment(p, a, b);
++          if (d >= best) continue;
++          best = d;
++          const double l2 = std::pow(dist2d(a, b), 2);
++          const double t = l2 > 1e-12 ? std::clamp(((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / l2, 0.0, 1.0) : 0.0;
++          z = a.z + (b.z - a.z) * t;
++        }
++      }
++      return z;
++    }
++
++  }  // namespace
++
++  std::vector<RingPolygon> roadOutline(const std::vector<Polyline>& polygons, double close, double min_island) try {
++    std::vector<BMulti> parts;
++    bool flat = true;
++    for (const auto& ring : polygons) {
++      BPolygon p;
++      for (const auto& v : ring) {
++        bg::append(p.outer(), BPoint(v.x, v.y));
++        flat = flat && v.z == 0.0;
++      }
++      bg::correct(p);
++      BMulti g = grow(p, close);
++      if (!g.empty()) parts.push_back(std::move(g));
++    }
++    if (parts.empty()) return {};
++    // Pairwise, so that most unions are between small pieces.
++    while (parts.size() > 1) {
++      std::vector<BMulti> next;
++      for (size_t i = 0; i < parts.size(); i += 2) {
++        if (i + 1 == parts.size()) {
++          next.push_back(std::move(parts[i]));
++          continue;
++        }
++        BMulti u;
++        bg::union_(parts[i], parts[i + 1], u);
++        next.push_back(std::move(u));
++      }
++      parts = std::move(next);
++    }
++    const BMulti closed = grow(parts.front(), -close);
++    BMulti simple;
++    bg::simplify(closed, simple, RING_TOLERANCE);
++
++    const auto convert = [&](const auto& ring) {
++      Polyline out;
++      for (size_t i = 0; i + 1 < ring.size(); ++i) {
++        const double x = bg::get<0>(ring[i]), y = bg::get<1>(ring[i]);
++        out.push_back(Vec3{ x, y, flat ? 0.0 : heightAt(x, y, polygons) });
++      }
++      return out;
++    };
++    std::vector<RingPolygon> out;
++    for (const auto& p : simple) {
++      RingPolygon rings{ convert(p.outer()) };
++      if (rings.front().size() < 3) continue;
++      for (const auto& hole : p.inners()) {
++        BPolygon island;
++        island.outer().assign(hole.begin(), hole.end());
++        bg::correct(island);
++        if (!grow(island, -0.5 * min_island).empty()) rings.push_back(convert(hole));
++      }
++      out.push_back(std::move(rings));
++    }
++    return out;
++  }
++  catch (const bg::exception&) {
++    return {};
++  }
++
++  Polyline fitCurve(const Polyline& pl, bool closed, double max_bulge) {
++    const size_t n = pl.size();
++    if (n < 3 || max_bulge <= 0.0) return pl;
++    const size_t segs = closed ? n : n - 1;
++    std::vector<double> len(segs), dir(segs);
++    for (size_t i = 0; i < segs; ++i) {
++      const Vec3 &a = pl[i], &b = pl[(i + 1) % n];
++      len[i] = std::max(dist2d(a, b), 1e-9);
++      dir[i] = std::atan2(b.y - a.y, b.x - a.x);
++    }
++    // An arc over a chord L that starts at the angle a to it is about L * a / 4 high.
++    const auto cap = [&](size_t i) { return 4.0 * max_bulge / len[i] * std::min(1.0, STRAIGHT_CHORD / len[i]); };
++    // Angle between each chord and the curve at its start and at its end.
++    std::vector<double> at_start(segs, 0.0), at_end(segs, 0.0);
++    for (size_t i = closed ? 0 : 1; i < (closed ? n : n - 1); ++i) {
++      const size_t in = (i + segs - 1) % segs, out = i;
++      const double turn = std::remainder(dir[out] - dir[in], 2.0 * M_PI), t = std::abs(turn);
++      if (t > MAX_TURN) continue;
++      // The tangent of the circle through three points shares the turn out in proportion to the chords.
++      double a = std::min(t * len[in] / (len[in] + len[out]), cap(in));
++      const double b = std::min(t - a, cap(out));
++      a = std::min(t - b, cap(in));
++      at_end[in] = std::copysign(a, turn);
++      at_start[out] = -std::copysign(b, turn);
++    }
++    Polyline out;
++    for (size_t i = 0; i < segs; ++i) {
++      const Vec3 &p0 = pl[i], &p3 = pl[(i + 1) % n];
++      out.push_back(p0);
++      const double a = dir[i] + at_start[i], b = dir[i] + at_end[i];
++      const int pieces = static_cast<int>(std::ceil(std::sqrt(len[i] * (std::abs(at_start[i]) + std::abs(at_end[i])) / (8.0 * CURVE_TOLERANCE))));
++      const double h = len[i] / 3.0;
++      const Vec3 p1{ p0.x + h * std::cos(a), p0.y + h * std::sin(a), 0.0 }, p2{ p3.x - h * std::cos(b), p3.y - h * std::sin(b), 0.0 };
++      for (int k = 1; k < pieces; ++k) {
++        const double t = static_cast<double>(k) / pieces, s = 1.0 - t;
++        const double w0 = s * s * s, w1 = 3 * s * s * t, w2 = 3 * s * t * t, w3 = t * t * t;
++        out.push_back(Vec3{ w0 * p0.x + w1 * p1.x + w2 * p2.x + w3 * p3.x, w0 * p0.y + w1 * p1.y + w2 * p2.y + w3 * p3.y,
++          p0.z + (p3.z - p0.z) * t });
++      }
++    }
++    if (!closed) out.push_back(pl.back());
++    return out;
++  }
++
++}  // namespace laneviz
+diff --git a/src/laneletviz.cpp b/src/laneletviz.cpp
+index 81a8b94..c772e9c 100644
+--- a/src/laneletviz.cpp
++++ b/src/laneletviz.cpp
+@@ -26,6 +26,7 @@ public:
+     style_.line_width = this->declare_parameter<double>("line_width", style_.line_width);
+     style_.dash_length = this->declare_parameter<double>("dash_length", style_.dash_length);
+     style_.dash_gap = this->declare_parameter<double>("dash_gap", style_.dash_gap);
++    style_.curve_bulge = this->declare_parameter<double>("curve_bulge", style_.curve_bulge);
+     style_.use_elevation = this->declare_parameter<bool>("use_elevation", style_.use_elevation);
+ 
+     // Latched: the map is static, so a display that subscribes with
+@@ -111,6 +112,11 @@ private:
+         result.reason = name + " must be positive";
+         return result;
+       }
++      if (name == "curve_bulge" && param.as_double() < 0.0) {
++        result.successful = false;
++        result.reason = "curve_bulge must be >= 0 (0 draws the mapped chords)";
++        return result;
++      }
+       if (name == "refresh_freq" && param.as_int() < 0) {
+         result.successful = false;
+         result.reason = "refresh_freq must be >= 0 (0 publishes once, latched)";
+@@ -128,6 +134,7 @@ private:
+       else if (name == "line_width") { style_.line_width = param.as_double(); redraw = true; }
+       else if (name == "dash_length") { style_.dash_length = param.as_double(); redraw = true; }
+       else if (name == "dash_gap") { style_.dash_gap = param.as_double(); redraw = true; }
++      else if (name == "curve_bulge") { style_.curve_bulge = param.as_double(); redraw = true; }
+       else if (name == "use_elevation") { style_.use_elevation = param.as_bool(); redraw = true; }
+       else if (name == "refresh_freq") { refresh_freq_ = static_cast<int>(param.as_int()); retime = true; }
+     }

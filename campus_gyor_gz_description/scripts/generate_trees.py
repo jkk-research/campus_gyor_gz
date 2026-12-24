@@ -38,10 +38,19 @@ from sp2_common import Displacement, load_sim_data, obj_xy_area, sim_road_area, 
 # areas kept free of trees by hand (x0, y0, x1, y1 in the map frame):
 #   between Igazgatasi epulet and the road in front of it
 #   forecourt of the library (its trees are in EXTRA_TREES)
-NO_TREES = [(-157.0, -157.0, -113.0, -132.0), (13.0, -70.0, 31.0, -46.0)]
+#   concrete wall behind the carport at Uveges (a pipe, not a tree)
+#   upper storeys over the pavement at the Spar and the house beside it
+#   terraces and walls of the dormitories and of Igazgatasi epulet, sports hall (no trunks in the cloud)
+NO_TREES = [(-242.5, -32.0, -234.0, -18.0), (-219.0, -69.5, -213.0, -57.5), (-198.0, -104.5, -189.0, -90.5),
+            (-171.0, -139.5, -167.5, -136.0), (-148.0, 111.0, -145.0, 114.5),
+            (-186.0, 106.0, -152.0, 128.0), (-143.0, 4.0, -140.0, 8.0), (121.0, -11.5, 139.0, 25.0),
+            (-157.0, -157.0, -113.0, -132.0), (13.0, -70.0, 31.0, -46.0)]
 # trees added by hand (x, y, height, crown radius): on the mounds of the library forecourt at the
-# lidar trunks; three small ones in front of Igazgatasi epulet, near scanned trees
-EXTRA_TREES = [(-145.5, -145.0, 5.0, 1.5), (-129.3, -147.5, 5.0, 1.5), (-119.0, -143.5, 5.0, 1.5),
+# lidar trunks; three small ones in front of Igazgatasi epulet, near scanned trees; a bush beside the
+# terrace of a dormitory (1.4 m west of its place, else it would stick in the terrace)
+# and a slim tree close to the wall (the height of the wall was taken for its top)
+EXTRA_TREES = [(-220.0, -68.6, 7.0, 2.1), (-191.6, -92.0, 10.5, 1.4), (-145.5, -145.0, 5.0, 1.5),
+               (-129.3, -147.5, 5.0, 1.5), (-119.0, -143.5, 5.0, 1.5),
                (17.7, -52.8, 8.0, 2.4), (20.7, -56.1, 9.0, 2.8), (16.9, -62.4, 8.0, 2.4), (20.2, -65.6, 7.6, 2.8),
                (24.3, -61.3, 8.0, 2.4), (25.6, -56.1, 8.0, 2.6), (23.2, -49.2, 8.5, 2.4), (28.2, -48.6, 8.0, 2.2)]
 

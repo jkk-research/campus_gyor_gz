@@ -1,3 +1,171 @@
+newmtl yard
+Ka 0.5 0.49 0.47
+Kd 0.5 0.49 0.47
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl pavers
+Ka 0.64 0.62 0.58
+Kd 0.64 0.62 0.58
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl terrace
+Ka 0.68 0.66 0.62
+Kd 0.68 0.66 0.62
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl turf
+Ka 0.559 0.682 0.447
+Kd 0.559 0.682 0.447
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl bin_green
+Ka 0.25 0.62 0.2
+Kd 0.25 0.62 0.2
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl tank
+Ka 0.16 0.3 0.2
+Kd 0.16 0.3 0.2
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl paving
+Ka 0.72 0.7 0.66
+Kd 0.72 0.7 0.66
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl bush_brown
+Ka 0.42 0.33 0.25
+Kd 0.42 0.33 0.25
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl seat_blue
+Ka 0.13 0.46 0.68
+Kd 0.13 0.46 0.68
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl bronze
+Ka 0.22 0.2 0.18
+Kd 0.22 0.2 0.18
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl canvas
+Ka 0.8 0.74 0.66
+Kd 0.8 0.74 0.66
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl porch_green
+Ka 0.18 0.36 0.22
+Kd 0.18 0.36 0.22
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl warm_glass
+Ka 0.8 0.74 0.52
+Kd 0.8 0.74 0.52
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl post_red
+Ka 0.72 0.16 0.1
+Kd 0.72 0.16 0.1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl rail
+Ka 0.45 0.52 0.58
+Kd 0.45 0.52 0.58
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl navy
+Ka 0.1 0.11 0.16
+Kd 0.1 0.11 0.16
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl teal
+Ka 0.3 0.66 0.68
+Kd 0.3 0.66 0.68
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl flag_red
+Ka 0.8 0.16 0.18
+Kd 0.8 0.16 0.18
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl flag_green
+Ka 0.2 0.47 0.31
+Kd 0.2 0.47 0.31
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl flag_blue
+Ka 0.12 0.18 0.55
+Kd 0.12 0.18 0.55
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl flag_gold
+Ka 0.98 0.8 0.1
+Kd 0.98 0.8 0.1
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
 newmtl walk
 Ka 0.72 0.71 0.68
 Kd 0.72 0.71 0.68

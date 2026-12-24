@@ -19,10 +19,10 @@ The Gazebo world frame **is** the `map` frame of the PCD / lanelet2 maps
 
 | package | content |
 |---|---|
-| `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`; generator scripts |
+| `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_sidewalks`, `campus_gyor_borozo`, `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`, `traffic_sedan`, `traffic_wagon`; generator scripts |
 | `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `config/bridge.yaml`, `gazebo.launch.py` (Gazebo + `ros_gz_bridge`: `/clock`, car `cmd_vel` / `odom` / `tf`) |
 | `campus_gyor_gz_bringup` | top-level launch (`campus_gyor.launch.py`), RViz2 config & launch (`config/campus_gyor.rviz`, `rviz.launch.py`), Lanelet2 marker launch (`lanelet.launch.py`) |
-| `campus_gyor_gz_application` | application layer (vehicles, scenarios) – placeholder for now |
+| `campus_gyor_gz_application` | traffic with ground truth (`application.launch.py`), the Nissan on a waypoint route (`nissan_wayp.launch.py`) |
 
 ## Build & run
 
@@ -175,9 +175,15 @@ python3 campus_gyor_gz_description/scripts/generate_ground_colour.py --from-obj 
 ```
 
 Order: `generate_ground.py` → `generate_buildings.py --cache …` →
-`generate_ground_colour.py` → `generate_road.py` → `generate_slide_park.py` →
+`generate_ground_colour.py` → `cut_ground.py` → `generate_road.py` →
+`simplify_road.py` → `generate_street_details.py` → `generate_sidewalks.py` → `generate_slide_park.py` →
 `generate_trees.py` (the trees keep off the road model and the slide park) →
-`generate_hooks.py`.
+`trees_off_paths.py` → `generate_hooks.py`.
+
+`refine_buildings.py` writes the final, lighter building meshes (22 k triangles, 1.6 MB) from
+`data/buildings.json`: looks of the buildings along the roads set by eye from Street View and
+photos, shapes corrected after the PCD. Run it with `--import` first after a new
+`generate_buildings.py`. `cut_ground.py` needs fresh ground meshes.
 
 **Detailed campus buildings** – model `campus_gyor_detailed_buildings`: low-poly
 Igazgatási épület with its stair tower, Mobilis, Laborépület and
@@ -224,7 +230,9 @@ mast and the eight chevron signs found at the kerb; and the Sziget roundabout:
 raised island, grey mast, the white district sign and five bushes at the scanned
 positions; and on the Jedlik bridge the sidewalks with kerbs and red cycle
 lanes, the steel railings and a deck slab (railing lines, sidewalk widths
-4.27 / 4.13 m, kerb 0.33 m and levels fitted to the PCD). Visual + collision.
+4.27 / 4.13 m, kerb 0.33 m and levels fitted to the PCD). Also the entrance of
+Igazgatási épület, the square of the Management Campus, the yard at Üveges and the car park
+of the coloured dormitory. Visual + collision.
 
 **Hooks** – `generate_hooks.py`, model `campus_gyor_hooks`: named poses for
 the entity tree (nested models with one empty link – no visual, no collision,
@@ -241,6 +249,21 @@ sensors do not see them; select one and use "Move to"):
 python3 campus_gyor_gz_description/scripts/generate_hooks.py $SP /path/to/lanelet2_map_2026_12_03.osm
 ```
 
+## Sidewalks
+
+`generate_sidewalks.py`, model `campus_gyor_sidewalks`: 10 km of sidewalks and cycle paths
+(8.5 k triangles, 0.5 MB, visual only). Lines from OpenStreetMap (`data/footways.json`,
+© OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)), position and
+width from the ground PCD where it shows the paving, parallel to the lanelet edge beside a
+road. Places the PCD does not show follow OSM and are unchecked; corrected lines are in
+`dorm_parking.py`.
+
+```bash
+python3 campus_gyor_gz_description/scripts/generate_sidewalks.py --pcd /path/to/pointcloud_map_2026_07_20_only_ground.pcd
+```
+
+`generate_borozo.py` adds the Híd borozó at the end of Szarvas utca as scenery (estimated, not measured).
+
 ## Trees
 
 `generate_trees.py`, layer `campus_gyor_trees` (`trees:=false` drops it).
@@ -256,7 +279,8 @@ surface (`campus_gyor_road`) or of the simulator's roads are dropped (a crown
 over the road puts its top above the carriageway), nor under the slide park
 (`--exclude`, the lidar takes its supports for trunks), nor in front of
 Igazgatási épület (`NO_TREES`).
-352 trees, ~31 k triangles; collision on the trunks only.
+335 trees, ~30 k triangles; collision on the trunks only.
+`trees_off_paths.py` moves the trees off the sidewalks.
 `models/campus_gyor_trees/trees.csv` lists them.
 
 ```bash
@@ -303,6 +327,42 @@ or in the Gazebo GUI: the **Teleop** panel (right dock) publishes to
 Limits: −5 … 15 m/s, steering ±0.6 rad. The wheels are part of the body
 mesh (they do not turn visually); physics uses sphere wheels and a body box.
 
+## Traffic and ground truth
+
+```bash
+ros2 launch campus_gyor_gz_application application.launch.py
+```
+
+starts the campus with 12 low-poly cars (`traffic_vehicles:=20`, `traffic:=false`,
+`traffic_seed:=2`, `traffic_area:=all` also over the Jedlik bridge; the arguments of
+`campus_gyor.launch.py` work too). Only standard messages, nothing to install.
+
+![traffic](docs/traffic.png)
+
+| topic | type | |
+|---|---|---|
+| `/<ego>/ground_truth/objects` | `vision_msgs/Detection3DArray` | vehicles within 80 m of `nissan9` / `lexus3` (the other ego too), nearest first, `map` frame, true Gazebo poses, 10 Hz, stamped like the ego's odometry message |
+| `/<ego>/ground_truth/markers` | `visualization_msgs/MarkerArray` | the same for RViz2; namespaces `ego` (the vehicle itself), `box`, `label` (name and speed, size: `label_size` in `traffic.yaml`), `predicted_path` can be switched separately |
+| `/traffic/<name>/odom` | `nav_msgs/Odometry` | true pose and speed of each car (`car_01` …), 20 Hz |
+| `/traffic/<name>/predicted_path` | `nav_msgs/Path` | planned way for the next 5 s; the stamps of the poses lie in the future |
+
+The cars keep to the lanelets, reserve the junctions and give way to the egos
+(`scripts/traffic_sim.py`, `config/traffic.yaml`); they are moved by velocity commands, without
+wheel physics. `generate_traffic_lanes.py` makes the lane graph from the lanelet2 map.
+
+## The Nissan on a route
+
+Optional, needs [`wayp_plan_tools`](https://github.com/jkk-research/wayp_plan_tools) in the workspace:
+
+```bash
+ros2 launch campus_gyor_gz_application application.launch.py nissan:=true
+```
+
+It drives `config/nissan_route.csv`, a closed route of 2.8 km (`route:=/path/to/route.csv` for another,
+`controller:=stanley_control | single_goal_pursuit | multiple_goal_pursuit`).
+`steering_to_cmd_vel.py` converts the steering angle to the yaw rate Gazebo expects and slows down
+behind other cars. `scripts/generate_route.py` makes routes from lanelet ids.
+
 ## Road paint (lanelet2)
 
 `campus_gyor_road` is the lanelet2 map drawn by **lanelet2_rviz2** (the RViz
@@ -313,7 +373,12 @@ the collision). The asphalt is widened by 1.5 m on both sides (`--widen`), so
 it covers the simulator's roads on the reference ground, which lie a little
 off the lanelets (side roads that are not in the lanelet map stay visible
 there). Every layer is cut 3 m inside the ground outline (`--edge-margin`), so
-lanelets that run on beyond the modelled area end inside it. ~120 k triangles with `lanelet2_map_2026_12_03.osm`.
+lanelets that run on beyond the modelled area end inside it.
+`simplify_road.py` then merges the triangles where the ground is flat (119 k → 25 k).
+
+The road edges are drawn with `tools/lanelet2_rviz2_road_edges.patch`, a patch for lanelet2_rviz2
+(commit bd54f4f) that draws the outline of all lanelets together, without loose ends at the
+roundabouts; it improves the RViz view too (`git apply` it in that repository).
 
 `generate_road.py` takes the rendered triangles either from the running node
 (`--osm map.osm`, over ROS 2) or from an offline dump of the same renderer

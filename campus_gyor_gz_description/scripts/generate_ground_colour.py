@@ -108,7 +108,7 @@ def colours_from_obj(path):
     V = np.array(V)
     out = {}
     for col, F in groups.items():
-        if col == BANK:
+        if col == BANK or len(col) != 7:        # paving painted by cut_ground.py: that script adds it again
             continue
         P = shapely.polygons(V[np.array(F)])
         P = P[shapely.area(P) > 1e-6]

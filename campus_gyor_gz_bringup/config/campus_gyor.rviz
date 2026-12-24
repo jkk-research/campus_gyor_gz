@@ -9,6 +9,8 @@ Panels:
         - /Lexus odom1/Shape1
         - /Nissan odom1/Shape1
         - /Lanelet1/Namespaces1
+        - /Nissan ground truth1
+        - /Nissan ground truth1/Namespaces1
       Splitter Ratio: 0.5
     Tree Height: 522
   - Class: rviz_common/Selection
@@ -163,6 +165,48 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /lanelet_markers
       Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Nissan ground truth
+      Namespaces:
+        box: true
+        ego: true
+        label: true
+        predicted_path: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /nissan9/ground_truth/markers
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Lexus ground truth
+      Namespaces:
+        box: true
+        ego: true
+        label: false
+        predicted_path: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /lexus3/ground_truth/markers
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Nissan route
+      Namespaces:
+        {}
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /nissan9/waypointarray_marker
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 4; 5; 16
@@ -218,11 +262,11 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Scale: 3.5463173389434814
+      Scale: 7
       Target Frame: nissan9/base_link
       Value: TopDownOrtho (rviz_default_plugins)
-      X: 151.2908172607422
-      Y: 286.693115234375
+      X: 0
+      Y: 0
     Saved:
       - Angle: 1.4049999713897705
         Class: rviz_default_plugins/TopDownOrtho
