@@ -47,7 +47,7 @@ def world_with_layers(context):
 
 
 def gz_bridge(context):
-    """ros_gz_bridge; only an error message when it is not installed, the simulation starts anyway."""
+    """ros_gz_bridge and the turn signals; only an error message when it is not installed, the simulation starts anyway."""
     log = launch_logging.get_logger('campus_gyor_gz_bridge')
     try:
         exe = os.path.join(get_package_prefix('ros_gz_bridge'), 'lib', 'ros_gz_bridge', 'parameter_bridge')
@@ -62,7 +62,8 @@ def gz_bridge(context):
         log.error(f'bridge_config not found: {config} - Gazebo runs WITHOUT ROS 2 topics')
         return []
     return [Node(package='ros_gz_bridge', executable='parameter_bridge', name='campus_gyor_gz_bridge',
-                 parameters=[{'config_file': config, 'use_sim_time': True}], output='screen')]
+                 parameters=[{'config_file': config, 'use_sim_time': True}], output='screen'),
+            Node(package='campus_gyor_gz_gazebo', executable='indicators.py', name='indicators', output='screen')]
 
 
 def generate_launch_description():

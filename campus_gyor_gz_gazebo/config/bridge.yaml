@@ -38,3 +38,25 @@
   ros_type_name: "tf2_msgs/msg/TFMessage"
   gz_type_name: "ignition.msgs.Pose_V"
   direction: GZ_TO_ROS
+
+# turn signals: lamp lit or dark, from indicators.py (which takes off / left / right / hazard on /<vehicle>/indicators)
+- ros_topic_name: "/nissan9/indicator_left"
+  gz_topic_name: "/nissan9/indicator_left"
+  ros_type_name: "std_msgs/msg/Bool"
+  gz_type_name: "ignition.msgs.Boolean"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/nissan9/indicator_right"
+  gz_topic_name: "/nissan9/indicator_right"
+  ros_type_name: "std_msgs/msg/Bool"
+  gz_type_name: "ignition.msgs.Boolean"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/lexus3/indicator_left"
+  gz_topic_name: "/lexus3/indicator_left"
+  ros_type_name: "std_msgs/msg/Bool"
+  gz_type_name: "ignition.msgs.Boolean"
+  direction: ROS_TO_GZ
+- ros_topic_name: "/lexus3/indicator_right"
+  gz_topic_name: "/lexus3/indicator_right"
+  ros_type_name: "std_msgs/msg/Bool"
+  gz_type_name: "ignition.msgs.Boolean"
+  direction: ROS_TO_GZ

@@ -297,22 +297,15 @@ Model origin = rear axle centre, frames `nissan9/base_link` and
 `lexus3/base_link` as in the JKK TF tree; topics in the same namespaces (`/nissan9`, `/lexus3`),
 the Gazebo models are still called `leaf` and `lexus`.
 
-The lexus3 DAE (144 k triangles, one texture) cannot be loaded by Fortress /
-ogre2 (the mesh import aborts) and textures lose their mipmaps here, so
-`scripts/convert_lexus3_mesh.py` bakes it: texture colours classified into a
-small palette (body, glass, tyre, rim, trim, tail light, headlight, logo), the
-mesh simplified to 50 k triangles, one OBJ + MTL (`models/lexus/meshes/lexus3.*`):
-
-```bash
-git clone https://github.com/jkk-research/lexus3_vehicle_launch
-python3 campus_gyor_gz_description/scripts/convert_lexus3_mesh.py lexus3_vehicle_launch   # needs fast-simplification
-```
+Both meshes are simplified by `scripts/convert_lexus3_mesh.py` and `convert_leaf_mesh.py` (sources and usage
+in the scripts); the turn signal lenses come from `make_indicators.py`.
 
 | topic (ROS 2 and Gazebo) | type | |
 |---|---|---|
 | `/nissan9/cmd_vel`, `/lexus3/cmd_vel` | `geometry_msgs/msg/Twist` | `linear.x` [m/s], `angular.z` [rad/s] |
 | `/nissan9/odom`, `/lexus3/odom` | `nav_msgs/msg/Odometry` | ground truth in `map` |
 | `/tf` | `tf2_msgs/msg/TFMessage` | `map` → `nissan9/base_link`, `lexus3/base_link` |
+| `/nissan9/indicators`, `/lexus3/indicators` | `std_msgs/msg/String` | turn signals: `off`, `left`, `right`, `hazard` (ROS 2 only) |
 
 From the keyboard via ROS 2:
 
@@ -324,8 +317,7 @@ or in the Gazebo GUI: the **Teleop** panel (right dock) publishes to
 `/nissan9/cmd_vel`; change the topic to `/lexus3/cmd_vel` to drive the other car
 (keyboard: enable it in the panel, then W A S D / X).
 
-Limits: −5 … 15 m/s, steering ±0.6 rad. The wheels are part of the body
-mesh (they do not turn visually); physics uses sphere wheels and a body box.
+Limits: −5 … 15 m/s, steering ±0.6 rad. Physics uses sphere wheels and a body box.
 
 ## Traffic and ground truth
 
@@ -469,7 +461,7 @@ python3 campus_gyor_gz_description/scripts/plot_ground_height.py   # -> docs/gro
 ```
 
 Regenerate (needs numpy, scipy, pillow, matplotlib, pyyaml, shapely >= 2.1,
-scikit-image, triangle; quickjs for generate_slide_park.py, fast_simplification for convert_lexus3_mesh.py):
+scikit-image, triangle; quickjs for generate_slide_park.py, open3d for convert_lexus3_mesh.py and convert_leaf_mesh.py):
 
 ```bash
 python3 campus_gyor_gz_description/scripts/generate_ground.py \

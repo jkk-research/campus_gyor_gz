@@ -10,5 +10,5 @@ traffic_node:
     # ego vehicles: the traffic follows them, gives way and passes them when they are parked.
     # length, width, height, x of the vehicle centre and z of the road relative to the odometry frame
     egos: [nissan9, lexus3]
-    nissan9: [4.53, 1.76, 1.55, 1.495, -0.33]
-    lexus3: [4.86, 1.90, 1.70, 1.370, -0.345]
+    nissan9: [4.53, 1.76, 1.55, 1.495, -0.300]
+    lexus3: [4.92, 1.90, 1.70, 1.425, -0.386]

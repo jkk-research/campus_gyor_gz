@@ -1,0 +1,105 @@
+# Nissan Leaf colours, written by convert_leaf_mesh.py
+newmtl body
+Ka 0.860 0.870 0.870
+Kd 0.860 0.870 0.870
+Ks 0.08 0.08 0.08
+Ns 10
+d 1
+illum 2
+
+newmtl glass
+Ka 0.070 0.080 0.090
+Kd 0.070 0.080 0.090
+Ks 0.25 0.25 0.25
+Ns 10
+d 1
+illum 2
+
+newmtl plastic
+Ka 0.070 0.070 0.075
+Kd 0.070 0.070 0.075
+Ks 0.04 0.04 0.04
+Ns 10
+d 1
+illum 2
+
+newmtl head
+Ka 0.800 0.840 0.880
+Kd 0.800 0.840 0.880
+Ks 0.20 0.20 0.20
+Ns 10
+d 1
+illum 2
+
+newmtl tail
+Ka 0.600 0.050 0.060
+Kd 0.600 0.050 0.060
+Ks 0.10 0.10 0.10
+Ns 10
+d 1
+illum 2
+
+newmtl teal
+Ka 0.130 0.520 0.550
+Kd 0.130 0.520 0.550
+Ks 0.06 0.06 0.06
+Ns 10
+d 1
+illum 2
+
+newmtl badge
+Ka 0.100 0.250 0.500
+Kd 0.100 0.250 0.500
+Ks 0.10 0.10 0.10
+Ns 10
+d 1
+illum 2
+
+newmtl plate
+Ka 0.250 0.620 0.280
+Kd 0.250 0.620 0.280
+Ks 0.04 0.04 0.04
+Ns 10
+d 1
+illum 2
+
+newmtl white
+Ka 0.900 0.900 0.900
+Kd 0.900 0.900 0.900
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl alu
+Ka 0.500 0.510 0.520
+Kd 0.500 0.510 0.520
+Ks 0.10 0.10 0.10
+Ns 10
+d 1
+illum 2
+
+newmtl tyre
+Ka 0.060 0.060 0.060
+Kd 0.060 0.060 0.060
+Ks 0.02 0.02 0.02
+Ns 10
+d 1
+illum 2
+
+newmtl rim
+Ka 0.130 0.130 0.140
+Kd 0.130 0.130 0.140
+Ks 0.08 0.08 0.08
+Ns 10
+d 1
+illum 2
+
+newmtl hub
+Ka 0.450 0.450 0.460
+Kd 0.450 0.450 0.460
+Ks 0.10 0.10 0.10
+Ns 10
+d 1
+illum 2
+

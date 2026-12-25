@@ -99,7 +99,7 @@ class TrafficNode(Node):
         self.objects, self.markers, self.last_gt = {}, {}, {}
         self.egos = [e for e in p('egos', ['nissan9', 'lexus3']).value if e]
         for e in self.egos:
-            self.truth[e] = Truth(*p(e, [4.5, 1.8, 1.6, 1.4, -0.33]).value)
+            self.truth[e] = Truth(*p(e, [4.5, 1.8, 1.6, 1.4, -0.3]).value)
             self.objects[e] = self.create_publisher(Detection3DArray, f'/{e}/ground_truth/objects', 5)
             self.markers[e] = self.create_publisher(MarkerArray, f'/{e}/ground_truth/markers', 1)
             self.create_subscription(Odometry, f'/{e}/odom', lambda m, e=e: self.on_ego(e, m), qos_profile_sensor_data)
