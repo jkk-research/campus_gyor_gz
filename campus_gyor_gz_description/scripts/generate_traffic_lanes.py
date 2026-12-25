@@ -34,7 +34,8 @@ OVERTAKE = 3.2
 CLEAR = 1.2         # no obstacle this close to the centreline ...
 CLEAR_Z = (0.35, 1.5)  # ... at this height above the road
 OBSTACLES = ("campus_gyor_buildings/meshes/buildings_collision.obj", "campus_gyor_detailed_buildings/meshes/collision.obj",
-             "campus_gyor_street_details/meshes/collision.obj", "campus_gyor_trees/meshes/trunks.obj")
+             "campus_gyor_street_details/meshes/collision.obj", "campus_gyor_trees/meshes/trunks.obj",
+             "campus_gyor_gates_signs/meshes/collision.obj")
 # Not used by the traffic: the access road of the parking deck. It joins the campus road where the
 # Lexus is parked, so nobody can pass it there any more and the cars queue (seen in the offline simulation).
 SKIP = {106250}

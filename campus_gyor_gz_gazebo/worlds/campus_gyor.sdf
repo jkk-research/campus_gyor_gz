@@ -90,6 +90,13 @@
       <pose>0 0 0 0 0 0</pose>
     </include>
 
+    <!-- open barriers and road signs (dropped together with the buildings, buildings:=false) -->
+    <include>
+      <uri>model://campus_gyor_gates_signs</uri>
+      <name>campus_gyor_gates_signs</name>
+      <pose>0 0 0 0 0 0</pose>
+    </include>
+
     <!-- mounds, bus shelters, stair and wall at Uveges, roundabout islands (church, Spar, Sziget), Jedlik bridge sidewalks and railings -->
     <include>
       <uri>model://campus_gyor_street_details</uri>

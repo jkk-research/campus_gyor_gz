@@ -234,6 +234,9 @@ lanes, the steel railings and a deck slab (railing lines, sidewalk widths
 Igazgatási épület, the square of the Management Campus, the yard at Üveges and the car park
 of the coloured dormitory. Visual + collision.
 
+**Barriers and signs** – `generate_gates_signs.py`, model `campus_gyor_gates_signs`: nine open barriers and the
+signs that follow from the lanelet map, placed after the PCD (3 k triangles; off with `buildings:=false`).
+
 **Hooks** – `generate_hooks.py`, model `campus_gyor_hooks`: named poses for
 the entity tree (nested models with one empty link – no visual, no collision,
 sensors do not see them; select one and use "Move to"):

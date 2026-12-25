@@ -27,6 +27,8 @@ class Vehicle:
 
     def command(self, msg):
         state = msg.data.strip().lower()
+        if state == 'false':            # ros2 topic pub "data: off": YAML reads off as a boolean
+            state = 'off'
         if state not in STATES:
             self.node.get_logger().warn(f"/{self.name}/indicators: '{msg.data}' is none of {', '.join(STATES)}")
         elif state != self.state:       # repeated commands do not disturb the rhythm

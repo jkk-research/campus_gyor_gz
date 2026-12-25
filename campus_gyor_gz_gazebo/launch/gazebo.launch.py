@@ -14,7 +14,8 @@ from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Pyth
 from launch_ros.actions import Node
 
 # optional layers of the world: launch argument -> names of the <include>s in the world file
-LAYERS = {'buildings': ('campus_gyor_buildings', 'campus_gyor_detailed_buildings', 'campus_gyor_slide_park'),
+LAYERS = {'buildings': ('campus_gyor_buildings', 'campus_gyor_detailed_buildings', 'campus_gyor_slide_park',
+                        'campus_gyor_gates_signs'),
           'trees': ('campus_gyor_trees',),
           'lamps': ('campus_gyor_bridge_lamps',)}
 
