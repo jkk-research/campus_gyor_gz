@@ -5,7 +5,7 @@
   <version>0.1.0</version>
   <description>Application layer (vehicles, scenarios) on top of the Gyor campus Gazebo simulation.</description>
   <maintainer email="todo@todo.todo">he1</maintainer>
-  <license>Apache-2.0</license>
+  <license>BSD-3-Clause</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
