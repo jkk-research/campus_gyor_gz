@@ -6,7 +6,7 @@
   <model name="campus_gyor_buildings">
     <static>true</static>
     <link name="link">
-      <visual name="buildings">
+      <visual name="buildings"><laser_retro>532</laser_retro>
         <geometry><mesh><uri>model://campus_gyor_buildings/meshes/buildings.obj</uri></mesh></geometry>
       </visual>
       <collision name="collision">

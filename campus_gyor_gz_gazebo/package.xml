@@ -9,6 +9,15 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend>geometry_msgs</depend>
+  <depend>rclcpp</depend>
+  <depend>rosgraph_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>tf2_msgs</depend>
+  <!-- both belong to Gazebo Fortress -->
+  <depend>ignition-msgs8</depend>
+  <depend>ignition-transport11</depend>
+
   <exec_depend>campus_gyor_gz_description</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
   <!-- the launch runs without it too (error message, no ROS 2 topics) -->
@@ -17,6 +26,7 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

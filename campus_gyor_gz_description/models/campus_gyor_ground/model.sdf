@@ -21,7 +21,7 @@
           </friction>
         </surface>
       </collision>
-      <visual name="visual">
+      <visual name="visual"><laser_retro>22</laser_retro>
         <cast_shadows>false</cast_shadows>
         <geometry>
           <mesh><uri>model://campus_gyor_ground/meshes/ground_colour_simple.obj</uri></mesh>

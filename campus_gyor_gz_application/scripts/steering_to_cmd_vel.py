@@ -7,16 +7,12 @@
        odom                    nav_msgs/Odometry
        ground_truth/objects    vision_msgs/Detection3DArray of traffic_node.py (optional)
        /traffic/<name>/predicted_path  nav_msgs/Path of the cars in it
-  out  cmd_vel                 geometry_msgs/Twist, angular.z = YAW RATE [rad/s], as Gazebo expects it
+  out  cmd_vel                 geometry_msgs/Twist, angular.z = YAW RATE [rad/s]
        control_reinit          std_msgs/Bool, see below
 
 The controllers follow the route only, they do not look at the traffic. Therefore the speed is
 limited here so that the vehicle keeps its distance to what is ahead on the route and does not
 drive into the way of a crossing car (keep_distance:=false switches this off). It stops when the controller falls silent.
-
-The Ackermann plugin of Gazebo Fortress turns the wheels with a fixed gain of 1/s, i.e. one
-second late, and path following controllers swing with that. The node knows this lag and
-steers further than asked until the wheels are there (steering_lag:=0.0 switches it off).
 
 waypoint_to_target looks for its place on the route once at the start and then only nearby. If
 it did so before the first transform arrived, it follows a wrong place and gives its speed. The
@@ -56,7 +52,6 @@ class SteeringToCmdVel(Node):
         self.wheelbase = p('wheelbase', 2.7).value
         self.acc, self.dec = p('max_acceleration', 1.5).value, p('max_deceleration', 4.0).value
         self.keep, self.gap = p('keep_distance', True).value, p('standstill_gap', 3.5).value
-        self.lag, self.response, self.steer = p('steering_lag', 1.0).value, p('steering_response', 0.2).value, 0.0
         self.centre = p('centre', 1.495).value         # vehicle centre ahead of the rear axle [m]
         self.ego = Body('ego', p('length', 4.53).value, p('width', 1.76).value, 1.5)
         self.command, self.heard, self.speed, self.last = Twist(), -math.inf, 0.0, None
@@ -101,7 +96,7 @@ class SteeringToCmdVel(Node):
         e.y = q.position.y + self.centre * math.sin(e.yaw)
         now = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         if self.last is None or now < self.last:        # start, or the simulation was reset
-            self.last, self.speed, self.steer = now, 0.0, 0.0
+            self.last, self.speed = now, 0.0
         elif now - self.last >= PERIOD - 1e-3:
             dt, self.last = min(now - self.last, 0.2), now
             self.loop(dt)
@@ -186,10 +181,6 @@ class SteeringToCmdVel(Node):
         self.reason = why if want < 0.3 else ''
         self.speed += min(self.acc * dt, max(-self.dec * dt, want - self.speed))
         steer = max(-MAX_STEER, min(MAX_STEER, self.command.angular.z))
-        if self.lag > 0:         # self.steer: where the wheels are now
-            steer = max(-MAX_STEER, min(MAX_STEER, self.steer + self.lag / self.response * (steer - self.steer)))
-            if self.speed > 0.05:       # the plugin does not steer at standstill
-                self.steer += (steer - self.steer) * dt / self.lag
         out = Twist()
         out.linear.x = float(self.speed)
         out.angular.z = float(self.speed * math.tan(steer) / self.wheelbase)

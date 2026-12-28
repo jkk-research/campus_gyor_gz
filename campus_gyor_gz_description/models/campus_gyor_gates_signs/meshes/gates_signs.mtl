@@ -1,27 +1,3 @@
-newmtl white
-Ka 0.92 0.92 0.92
-Kd 0.92 0.92 0.92
-Ks 0.05 0.05 0.05
-Ns 10
-d 1
-illum 2
-
-newmtl red
-Ka 0.78 0.08 0.1
-Kd 0.78 0.08 0.1
-Ks 0.05 0.05 0.05
-Ns 10
-d 1
-illum 2
-
-newmtl blue
-Ka 0.05 0.27 0.62
-Kd 0.05 0.27 0.62
-Ks 0.05 0.05 0.05
-Ns 10
-d 1
-illum 2
-
 newmtl black
 Ka 0.06 0.06 0.06
 Kd 0.06 0.06 0.06
@@ -45,4 +21,3 @@ Ks 0.05 0.05 0.05
 Ns 10
 d 1
 illum 2
-

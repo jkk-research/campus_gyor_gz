@@ -4,7 +4,7 @@
   <model name="campus_gyor_sidewalks">
     <static>true</static>
     <link name="link">
-      <visual name="visual"><geometry><mesh><uri>model://campus_gyor_sidewalks/meshes/sidewalks.obj</uri></mesh></geometry></visual>
+      <visual name="visual"><laser_retro>18</laser_retro><geometry><mesh><uri>model://campus_gyor_sidewalks/meshes/sidewalks.obj</uri></mesh></geometry></visual>
     </link>
   </model>
 </sdf>

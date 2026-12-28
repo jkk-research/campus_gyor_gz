@@ -20,7 +20,7 @@ The Gazebo world frame **is** the `map` frame of the PCD / lanelet2 maps
 | package | content |
 |---|---|
 | `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_sidewalks`, `campus_gyor_borozo`, `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`, `traffic_sedan`, `traffic_wagon`; generator scripts |
-| `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `config/bridge.yaml`, `gazebo.launch.py` (Gazebo + `ros_gz_bridge`: `/clock`, car `cmd_vel` / `odom` / `tf`) |
+| `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `config/bridge.yaml`, `gazebo.launch.py` (Gazebo + `ros_gz_bridge`: car `cmd_vel` / `odom` / `tf`; `sensor_bridge`: `/clock`, lidars, cameras) |
 | `campus_gyor_gz_bringup` | top-level launch (`campus_gyor.launch.py`), RViz2 config & launch (`config/campus_gyor.rviz`, `rviz.launch.py`), Lanelet2 marker launch (`lanelet.launch.py`) |
 | `campus_gyor_gz_application` | traffic with ground truth (`application.launch.py`), the Nissan on a waypoint route (`nissan_wayp.launch.py`) |
 
@@ -38,7 +38,8 @@ Launch arguments: `headless:=true` (server only), `buildings:=false` /
 `ground_texture_simple:=false` (the simulator's full ground colours with its own
 roads as a reference, instead of the plain green ground), `render_engine:=ogre2|ogre`
 (default `ogre2`), `mesa_gl_override:=4.5` (gazebo.launch.py),
-`bridge:=false` (no `ros_gz_bridge`), `rviz:=true` (start RViz2 with
+`bridge:=false` (no `ros_gz_bridge`), `lexus_sensors:=lidar`, `nissan_sensors:=all` (their
+[lidars and cameras](#lidars-and-cameras), off by default), `rviz:=true` (start RViz2 with
 `campus_gyor_gz_bringup/config/campus_gyor.rviz`), `lanelet:=true` (publish
 `/lanelet_markers` via `lanelet2_rviz2`, optionally with
 `lanelet_download:=true`). If `ros_gz_bridge` is not installed, the
@@ -178,7 +179,13 @@ Order: `generate_ground.py` → `generate_buildings.py --cache …` →
 `generate_ground_colour.py` → `cut_ground.py` → `generate_road.py` →
 `simplify_road.py` → `generate_street_details.py` → `generate_sidewalks.py` → `generate_slide_park.py` →
 `generate_trees.py` (the trees keep off the road model and the slide park) →
-`trees_off_paths.py` → `generate_hooks.py`.
+`trees_off_paths.py` → `generate_hooks.py` → `correct_heights.py` → `surfaces.py`.
+
+`correct_heights.py` takes wrong steps out of the roads: the PCD has two ground layers 0.4–0.7 m apart (a line
+through the campus and the roundabout in front of the Spar), and where it shows nothing the heights are
+interpolated. There the roads follow the elevations of the lanelet2 map, and what stands beside them moves along.
+`surfaces.py` joins shades of the houses that hardly differ (433 → 251 materials in the world, each of them is drawn on
+its own) and gives the surfaces their reflectivity for the lidars.
 
 `refine_buildings.py` writes the final, lighter building meshes (22 k triangles, 1.6 MB) from
 `data/buildings.json`: looks of the buildings along the roads set by eye from Street View and
@@ -307,6 +314,10 @@ in the scripts); the turn signal lenses come from `make_indicators.py`.
 |---|---|---|
 | `/nissan9/cmd_vel`, `/lexus3/cmd_vel` | `geometry_msgs/msg/Twist` | `linear.x` [m/s], `angular.z` [rad/s] |
 | `/nissan9/odom`, `/lexus3/odom` | `nav_msgs/msg/Odometry` | ground truth in `map` |
+| `/<car>/wheel_odom` | `nav_msgs/msg/Odometry` | from the wheels and the steering angle only |
+| `/<car>/vehicle_status` | `geometry_msgs/msg/TwistStamped` | as on the real car: wheel speed [m/s], `angular.z` = yaw rate [rad/s] (ROS 2 only) |
+| `/<car>/vehicle_steering_tire_angle`, `/<car>/vehicle_speed_kmph` | `std_msgs/msg/Float64` (speed of the Lexus: `Float32`) | angle of the front wheels [rad], speed (ROS 2 only) |
+| `/<car>/gps/nova/fix`, `current_pose`, `imu/data`, `imu/data_raw` | `NavSatFix`, `PoseStamped`, `Imu` | as the NovAtel receiver of the real cars, without noise (ROS 2 only) |
 | `/tf` | `tf2_msgs/msg/TFMessage` | `map` → `nissan9/base_link`, `lexus3/base_link` |
 | `/nissan9/indicators`, `/lexus3/indicators` | `std_msgs/msg/String` | turn signals: `off`, `left`, `right`, `hazard` (ROS 2 only) |
 
@@ -321,6 +332,44 @@ or in the Gazebo GUI: the **Teleop** panel (right dock) publishes to
 (keyboard: enable it in the panel, then W A S D / X).
 
 Limits: −5 … 15 m/s, steering ±0.6 rad. Physics uses sphere wheels and a body box.
+`vehicle_interface.py` publishes the topics of the real cars and makes up for the slow steering of the
+Gazebo plugin (commands over ROS 2 only).
+
+[campus_gyor_gz_autoware](https://github.com/jkk-research/campus_gyor_gz_autoware), a repository of its own, lets
+Autoware drive them (with a tutorial from the installation to the first drive).
+
+### Lidars and cameras
+
+```bash
+ros2 launch campus_gyor_gz_bringup campus_gyor.launch.py lexus_sensors:=lidar nissan_sensors:=ouster,camera0 rviz:=true
+```
+
+Off by default. `lexus_sensors` and `nissan_sensors` take `all`, `lidar`, `camera` or names, with commas:
+
+| | name | topic | |
+|---|---|---|---|
+| Lexus | `os_center` | `/lexus3/os_center/points` | Ouster OS2 on top, 64 lines, ±10.8° |
+| | `os_left` | `/lexus3/os_left/points` | Ouster OS0, −34 … 17° of its ±45° are free (19 lines) |
+| | `os_right` | `/lexus3/os_right/points` | Ouster OS0, 32 lines, −1 … −45° |
+| | `luminar` | `/luminar_pcl` | Luminar Iris, 120° ahead |
+| | `zed` | `/lexus3/zed2i/zed_node/left/image_rect_color` | ZED 2i, left picture, 101° |
+| | `camera0`, `camera1` | `/lexus3/camera/camera0/image_rect_color`, … `camera1` … | Tier IV C2, left and right, 57° each |
+| Nissan | `ouster` | `/nissan9/os_driver/points` | Ouster OS1, 64 lines, ±22.5° |
+| | `camera0` | `/nissan9/camera/camera0/image_rect_color` | Tier IV C2 |
+
+`config/sensors.yaml` of `campus_gyor_gz_gazebo` describes them: places after the drawings of the cars (those in
+`lexus_bringup` differ), topics and frames as on the cars, 10 Hz. Their places are on `/tf_static`. What they see is measured
+on recordings of the real Lexus on the campus (2024–2026); there is none with the lidar of the Nissan and with the Luminar.
+
+`sensor_bridge` counts photons as the real lidars do: dark, slanted and distant surfaces are lost, and the windows of cars.
+Half of the rays come back from the road at 42 m (`os_center`; the real one: 36–39 m), 30 m (`os_left`; 29 m) and 16 m
+(`os_right`; 15 m). Road paint and signs are bright (`intensity`, `reflectivity`), trees are clouds of points, the distances
+scatter by 1 to 10 cm, and the car moves on while they turn (`t`: time of each point after the stamp). Points without a
+return are 0 0 0. `ideal_sensors:=true` leaves this out. `gnss_imu_noise:=true` lets GNSS and IMU err as those of the real
+cars do.
+
+They need a graphics card. With an RTX A4000 the simulation keeps real time with all nine; a sensor nobody listens to rests
+at 1 Hz. `/clock` ticks at 100 Hz (`clock_rate`), because every node with `use_sim_time` pays for each tick.
 
 ## Traffic and ground truth
 
@@ -355,7 +404,7 @@ ros2 launch campus_gyor_gz_application application.launch.py nissan:=true
 
 It drives `config/nissan_route.csv`, a closed route of 2.8 km (`route:=/path/to/route.csv` for another,
 `controller:=stanley_control | single_goal_pursuit | multiple_goal_pursuit`).
-`steering_to_cmd_vel.py` converts the steering angle to the yaw rate Gazebo expects and slows down
+`steering_to_cmd_vel.py` converts the steering angle to the yaw rate of `cmd_vel` and slows down
 behind other cars. `scripts/generate_route.py` makes routes from lanelet ids.
 
 ## Road paint (lanelet2)
@@ -444,8 +493,8 @@ The ground's colours come from `generate_ground_colour.py` (see above);
 the other colours are SDF materials (`models/*/model.sdf`).
 `ground_grid.npz` keeps the filled height grid and the masks.
 
-Checks: lanelet2 node elevations vs. ground: median +0.14 m, 5–95 %
-−0.35 … +0.33 m (both maps, every node on the ground). A box dropped on the
+Checks: node elevations of `lanelet2_map_2026_12_03.osm` vs. ground: median −0.15 m,
+5–95 % −0.50 … +0.04 m (every node on the ground). A box dropped on the
 bridge rests on the deck at z ≈ 5.9 m.
 
 ![ground preview](docs/ground_preview.png)

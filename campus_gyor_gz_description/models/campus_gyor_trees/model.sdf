@@ -5,8 +5,11 @@
   <model name="campus_gyor_trees">
     <static>true</static>
     <link name="link">
-      <visual name="visual">
-        <geometry><mesh><uri>model://campus_gyor_trees/meshes/trees.obj</uri></mesh></geometry>
+      <visual name="trunks">
+        <geometry><mesh><uri>model://campus_gyor_trees/meshes/trees.obj</uri><submesh><name>trunks</name></submesh></mesh></geometry>
+      </visual>
+      <visual name="crowns"><laser_retro>1008</laser_retro>
+        <geometry><mesh><uri>model://campus_gyor_trees/meshes/trees.obj</uri><submesh><name>crowns</name></submesh></mesh></geometry>
       </visual>
       <collision name="trunks">
         <geometry><mesh><uri>model://campus_gyor_trees/meshes/trunks.obj</uri></mesh></geometry>

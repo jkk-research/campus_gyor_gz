@@ -18,7 +18,7 @@
       <link name="link"/>
     </model>
     <model name="Uveges">
-      <pose>-154.20 -7.90 0.97 0 0 0.0000</pose>
+      <pose>-154.20 -7.90 0.98 0 0 0.0000</pose>
       <link name="link"/>
     </model>
   </model>

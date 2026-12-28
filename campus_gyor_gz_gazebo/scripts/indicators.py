@@ -2,9 +2,12 @@
 """Turn signals of the vehicles: blinks the lamps of the Gazebo models.
 
   in   /<vehicle>/indicators       std_msgs/String: off | left | right | hazard, holds until the next one
-       /<vehicle>/odom             nav_msgs/Odometry, only its stamp: blinks in simulation time
-  out  /<vehicle>/indicator_left   std_msgs/Bool, lamp lit or dark, sent when it changes
+       /<vehicle>/odom             nav_msgs/Odometry, only its stamp and only while it blinks: simulation time
+  out  /<vehicle>/indicator_left   std_msgs/Bool, lamp lit or dark, sent twice when it changes
        /<vehicle>/indicator_right
+
+Twice, because the TriggeredPublisher of Gazebo sometimes acts on a message only when the next one comes
+(1 in 12 on a busy computer), and a lamp that missed its last one would stay lit.
 """
 import rclpy
 from nav_msgs.msg import Odometry
@@ -20,10 +23,11 @@ STATES = {'off': (), 'left': ('left',), 'right': ('right',), 'hazard': SIDES}
 class Vehicle:
     def __init__(self, node, name):
         self.node, self.name, self.period = node, name, node.period
-        self.state, self.start, self.lit = 'off', None, dict.fromkeys(SIDES, False)
+        self.state, self.start = 'off', None
+        self.lit, self.again = dict.fromkeys(SIDES, False), dict.fromkeys(SIDES, False)
         self.pub = {s: node.create_publisher(Bool, f'/{name}/indicator_{s}', 10) for s in SIDES}
         node.create_subscription(String, f'/{name}/indicators', self.command, 10)
-        node.create_subscription(Odometry, f'/{name}/odom', self.clock, qos_profile_sensor_data)
+        self.odometry = None
 
     def command(self, msg):
         state = msg.data.strip().lower()
@@ -33,6 +37,8 @@ class Vehicle:
             self.node.get_logger().warn(f"/{self.name}/indicators: '{msg.data}' is none of {', '.join(STATES)}")
         elif state != self.state:       # repeated commands do not disturb the rhythm
             self.state, self.start = state, None
+            if self.odometry is None:
+                self.odometry = self.node.create_subscription(Odometry, f'/{self.name}/odom', self.clock, qos_profile_sensor_data)
 
     def clock(self, msg):
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
@@ -41,9 +47,13 @@ class Vehicle:
         on = (t - self.start) % self.period < self.period / 2
         for s in SIDES:
             lit = on and s in STATES[self.state]
-            if lit != self.lit[s]:
-                self.lit[s] = lit
+            changed = lit != self.lit[s]
+            if changed or self.again[s]:
+                self.lit[s], self.again[s] = lit, changed
                 self.pub[s].publish(Bool(data=lit))
+        if self.odometry is not None and self.state == 'off' and not any((*self.lit.values(), *self.again.values())):
+            self.node.destroy_subscription(self.odometry)
+            self.odometry = None
 
 
 class Indicators(Node):
@@ -60,6 +70,9 @@ def main():
         rclpy.spin(Indicators())
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
+    except Exception:
+        if rclpy.ok():           # publishing while the launch shuts down is no error
+            raise
 
 
 if __name__ == '__main__':

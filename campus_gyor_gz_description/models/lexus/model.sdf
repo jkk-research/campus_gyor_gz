@@ -11,7 +11,7 @@
         <mass>2100.0</mass>
         <inertia><ixx>955.4</ixx><iyy>4457.1</iyy><izz>4765.2</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
       </inertial>
-      <visual name="body">
+      <visual name="body"><laser_retro>25</laser_retro>
         <geometry><mesh><uri>model://lexus/meshes/lexus3.obj</uri></mesh></geometry>
       </visual>
       <collision name="body_collision">
@@ -175,22 +175,22 @@
     <plugin filename="ignition-gazebo-triggered-publisher-system" name="ignition::gazebo::systems::TriggeredPublisher">
       <input type="ignition.msgs.Boolean" topic="/lexus3/indicator_left"><match>data: true</match></input>
       <service name="/world/campus_gyor/visual_config" reqType="ignition.msgs.Visual" repType="ignition.msgs.Boolean" timeout="1000"
-               reqMsg="name: 'left', parent_name: 'lexus3_indicators', material {ambient {r: 1 g: 0.35 b: 0 a: 1} diffuse {r: 1 g: 0.35 b: 0 a: 1} specular {a: 1} emissive {r: 1 g: 0.35 b: 0 a: 1}}"/>
+               reqMsg='name: "left", parent_name: "lexus3_indicators", material {ambient {r: 1 g: 0.35 b: 0 a: 1} diffuse {r: 1 g: 0.35 b: 0 a: 1} specular {a: 1} emissive {r: 1 g: 0.35 b: 0 a: 1}}'/>
     </plugin>
     <plugin filename="ignition-gazebo-triggered-publisher-system" name="ignition::gazebo::systems::TriggeredPublisher">
       <input type="ignition.msgs.Boolean" topic="/lexus3/indicator_left"><match>data: false</match></input>
       <service name="/world/campus_gyor/visual_config" reqType="ignition.msgs.Visual" repType="ignition.msgs.Boolean" timeout="1000"
-               reqMsg="name: 'left', parent_name: 'lexus3_indicators', material {ambient {r: 1 g: 0.35 b: 0 a: 0} diffuse {r: 1 g: 0.35 b: 0 a: 0} specular {a: 1} emissive {r: 0 g: 0 b: 0 a: 1}}"/>
+               reqMsg='name: "left", parent_name: "lexus3_indicators", material {ambient {r: 1 g: 0.35 b: 0 a: 0} diffuse {r: 1 g: 0.35 b: 0 a: 0} specular {a: 1} emissive {r: 0 g: 0 b: 0 a: 1}}'/>
     </plugin>
     <plugin filename="ignition-gazebo-triggered-publisher-system" name="ignition::gazebo::systems::TriggeredPublisher">
       <input type="ignition.msgs.Boolean" topic="/lexus3/indicator_right"><match>data: true</match></input>
       <service name="/world/campus_gyor/visual_config" reqType="ignition.msgs.Visual" repType="ignition.msgs.Boolean" timeout="1000"
-               reqMsg="name: 'right', parent_name: 'lexus3_indicators', material {ambient {r: 1 g: 0.35 b: 0 a: 1} diffuse {r: 1 g: 0.35 b: 0 a: 1} specular {a: 1} emissive {r: 1 g: 0.35 b: 0 a: 1}}"/>
+               reqMsg='name: "right", parent_name: "lexus3_indicators", material {ambient {r: 1 g: 0.35 b: 0 a: 1} diffuse {r: 1 g: 0.35 b: 0 a: 1} specular {a: 1} emissive {r: 1 g: 0.35 b: 0 a: 1}}'/>
     </plugin>
     <plugin filename="ignition-gazebo-triggered-publisher-system" name="ignition::gazebo::systems::TriggeredPublisher">
       <input type="ignition.msgs.Boolean" topic="/lexus3/indicator_right"><match>data: false</match></input>
       <service name="/world/campus_gyor/visual_config" reqType="ignition.msgs.Visual" repType="ignition.msgs.Boolean" timeout="1000"
-               reqMsg="name: 'right', parent_name: 'lexus3_indicators', material {ambient {r: 1 g: 0.35 b: 0 a: 0} diffuse {r: 1 g: 0.35 b: 0 a: 0} specular {a: 1} emissive {r: 0 g: 0 b: 0 a: 1}}"/>
+               reqMsg='name: "right", parent_name: "lexus3_indicators", material {ambient {r: 1 g: 0.35 b: 0 a: 0} diffuse {r: 1 g: 0.35 b: 0 a: 0} specular {a: 1} emissive {r: 0 g: 0 b: 0 a: 1}}'/>
     </plugin>
   </model>
 </sdf>

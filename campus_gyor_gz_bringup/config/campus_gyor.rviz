@@ -207,6 +207,149 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /nissan9/waypointarray_marker
       Value: true
+    - Class: rviz_common/Group
+      Displays:
+        - Autocompute Intensity Bounds: false
+          Channel Name: reflectivity
+          Class: rviz_default_plugins/PointCloud2
+          Color Transformer: Intensity
+          Invert Rainbow: true
+          Max Intensity: 60
+          Min Intensity: 0
+          Use rainbow: true
+          Enabled: true
+          Name: Ouster centre
+          Size (Pixels): 2
+          Style: Points
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /lexus3/os_center/points
+          Value: true
+        - Autocompute Intensity Bounds: false
+          Channel Name: reflectivity
+          Class: rviz_default_plugins/PointCloud2
+          Color Transformer: Intensity
+          Invert Rainbow: true
+          Max Intensity: 60
+          Min Intensity: 0
+          Use rainbow: true
+          Enabled: true
+          Name: Ouster left
+          Size (Pixels): 2
+          Style: Points
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /lexus3/os_left/points
+          Value: true
+        - Autocompute Intensity Bounds: false
+          Channel Name: reflectivity
+          Class: rviz_default_plugins/PointCloud2
+          Color Transformer: Intensity
+          Invert Rainbow: true
+          Max Intensity: 60
+          Min Intensity: 0
+          Use rainbow: true
+          Enabled: true
+          Name: Ouster right
+          Size (Pixels): 2
+          Style: Points
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /lexus3/os_right/points
+          Value: true
+        - Autocompute Intensity Bounds: false
+          Channel Name: reflectivity
+          Class: rviz_default_plugins/PointCloud2
+          Color Transformer: Intensity
+          Invert Rainbow: true
+          Max Intensity: 60
+          Min Intensity: 0
+          Use rainbow: true
+          Enabled: true
+          Name: Luminar
+          Size (Pixels): 2
+          Style: Points
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /luminar_pcl
+          Value: true
+        - Class: rviz_default_plugins/Image
+          Enabled: false
+          Name: ZED
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /lexus3/zed2i/zed_node/left/image_rect_color
+          Value: false
+        - Class: rviz_default_plugins/Image
+          Enabled: false
+          Name: C2 left
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /lexus3/camera/camera0/image_rect_color
+          Value: false
+        - Class: rviz_default_plugins/Image
+          Enabled: false
+          Name: C2 right
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /lexus3/camera/camera1/image_rect_color
+          Value: false
+      Enabled: true
+      Name: Lexus sensors
+    - Class: rviz_common/Group
+      Displays:
+        - Autocompute Intensity Bounds: false
+          Channel Name: reflectivity
+          Class: rviz_default_plugins/PointCloud2
+          Color Transformer: Intensity
+          Invert Rainbow: true
+          Max Intensity: 60
+          Min Intensity: 0
+          Use rainbow: true
+          Enabled: true
+          Name: Ouster
+          Size (Pixels): 2
+          Style: Points
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /nissan9/os_driver/points
+          Value: true
+        - Class: rviz_default_plugins/Image
+          Enabled: false
+          Name: C2
+          Topic:
+            Depth: 5
+            Durability Policy: Volatile
+            History Policy: Keep Last
+            Reliability Policy: Best Effort
+            Value: /nissan9/camera/camera0/image_rect_color
+          Value: false
+      Enabled: true
+      Name: Nissan sensors
   Enabled: true
   Global Options:
     Background Color: 4; 5; 16

@@ -5,7 +5,7 @@
   <model name="campus_gyor_river">
     <static>true</static>
     <link name="river_link">
-      <visual name="visual">
+      <visual name="visual"><laser_retro>1</laser_retro>
         <cast_shadows>false</cast_shadows>
         <geometry>
           <mesh><uri>model://campus_gyor_river/meshes/river.obj</uri></mesh>

@@ -11,14 +11,18 @@
         <mass>1400</mass>
         <inertia><ixx>600</ixx><iyy>2300</iyy><izz>2500</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
       </inertial>
-      <visual name="body">
+      <visual name="body"><laser_retro>25</laser_retro>
         <cast_shadows>false</cast_shadows>
         <geometry><mesh><uri>model://traffic_sedan/meshes/body.obj</uri></mesh></geometry>
         <material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse><specular>0.2 0.2 0.2 1</specular></material>
       </visual>
       <visual name="trim">
         <cast_shadows>false</cast_shadows>
-        <geometry><mesh><uri>model://traffic_sedan/meshes/trim.obj</uri></mesh></geometry>
+        <geometry><mesh><uri>model://traffic_sedan/meshes/trim.obj</uri><submesh><name>trim</name></submesh></mesh></geometry>
+      </visual>
+      <visual name="glass"><laser_retro>0.03</laser_retro>
+        <cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>model://traffic_sedan/meshes/trim.obj</uri><submesh><name>glass</name></submesh></mesh></geometry>
       </visual>
       <!-- clear of the ground, so that slopes and kerbs do not disturb the car -->
       <collision name="collision">

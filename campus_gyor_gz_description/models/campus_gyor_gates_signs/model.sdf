@@ -5,6 +5,7 @@
     <static>true</static>
     <link name="link">
       <visual name="visual"><geometry><mesh><uri>model://campus_gyor_gates_signs/meshes/gates_signs.obj</uri></mesh></geometry></visual>
+      <visual name="sheeting"><laser_retro>2000</laser_retro><geometry><mesh><uri>model://campus_gyor_gates_signs/meshes/sheeting.obj</uri></mesh></geometry></visual>
       <collision name="collision"><geometry><mesh><uri>model://campus_gyor_gates_signs/meshes/collision.obj</uri></mesh></geometry></collision>
     </link>
   </model>

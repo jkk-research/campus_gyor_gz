@@ -22,7 +22,8 @@ from launch_ros.actions import Node
 PACKAGE = 'campus_gyor_gz_application'
 # handed on to campus_gyor.launch.py: argument -> default
 PASS_ON = {'headless': 'false', 'bridge': 'true', 'buildings': 'true', 'trees': 'true', 'lamps': 'true',
-           'ground_texture_simple': 'true', 'render_engine': 'ogre2', 'rviz': 'false', 'lanelet': 'false'}
+           'ground_texture_simple': 'true', 'lexus_sensors': 'none', 'nissan_sensors': 'none', 'ideal_sensors': 'false',
+           'gnss_imu_noise': 'false', 'clock_rate': '100', 'render_engine': 'ogre2', 'rviz': 'false', 'lanelet': 'false'}
 KINDS = ('sedan', 'wagon')
 COLOURS = ((0.85, 0.85, 0.86), (0.10, 0.10, 0.12), (0.50, 0.52, 0.55), (0.65, 0.08, 0.08), (0.10, 0.25, 0.55),
            (0.12, 0.35, 0.20), (0.80, 0.55, 0.10), (0.35, 0.60, 0.75))
@@ -68,6 +69,8 @@ def simulation(context):
                                       f'<model name="{name}">\n    <pose>{x:.3f} {y:.3f} {z:.3f} 0 0 {yaw:.4f}</pose>')
         sdf = sdf.replace(f'traffic_{kind}/base_link', f'{name}/base_link')
         sdf = re.sub(r'<(ambient|diffuse)>.*?</\1>', rf'<\1>{colour} 1</\1>', sdf)
+        # dark paint sends back little of the infrared light of a lidar, red paint much (cars on the campus: 6 to 37 %)
+        sdf = re.sub(r'(<visual name="body"><laser_retro>)[^<]*', rf'\g<1>{4 + 40 * COLOURS[i % len(COLOURS)][0]:.0f}', sdf)
         names.append(name)
         kinds.append(kind)
         cars.append(sdf)
