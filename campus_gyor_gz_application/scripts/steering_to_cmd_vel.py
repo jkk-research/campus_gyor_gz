@@ -112,6 +112,7 @@ class SteeringToCmdVel(Node):
             if old is not None and 0 < t - old.t < 1.0:      # the message has no speed
                 v = ((o.x - old.x) * math.cos(o.yaw) + (o.y - old.y) * math.sin(o.yaw)) / (t - old.t)
                 o.v = 0.5 * old.v + 0.5 * v
+                o.stopped = old.stopped + t - old.t if abs(o.v) < 0.2 else 0.0
             o.edge = outline(o.x, o.y, o.yaw, o.length, o.width)
             now[d.id] = o
             if d.id not in self.path_subs:

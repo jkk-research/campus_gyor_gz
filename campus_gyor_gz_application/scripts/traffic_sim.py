@@ -20,7 +20,8 @@ import numpy as np
 
 HORIZON = 110.0          # planned way ahead [m]
 VIEW = 50.0              # look-ahead for other vehicles [m]
-CORRIDOR = 1.15          # half width of the way a car needs [m]
+CORRIDOR = 1.15          # half width of the way a car needs [m] ...
+BESIDE = 1.0             # ... past an ego that is parked beside it
 GAP, HEADWAY = 2.2, 1.3  # standstill gap [m], time gap [s]
 ACC, DEC = 1.4, 2.2
 LATERAL = 1.8            # lateral acceleration in curves [m/s2]
@@ -49,12 +50,13 @@ def obstacles(car, others):
     for o in others:
         if (o.x - car.x) ** 2 + (o.y - car.y) ** 2 > (VIEW + 8) ** 2:
             continue
+        wide = BESIDE if o.stopped > 3.0 and not isinstance(o, Car) else CORRIDOR
         for pts, moving in [(o.edge, True)] + ([(o.claim, False)] if getattr(o, 'claim', None) is not None else []):
             r = pts[:, None] - P[None]
             k = np.argmin((r ** 2).sum(2), axis=1)
             r = r[np.arange(len(k)), k]
             s = S[k] + (r * t[k]).sum(1)
-            hit = (np.abs(r[:, 0] * -t[k, 1] + r[:, 1] * t[k, 0]) < CORRIDOR) & (s > car.s + 0.5) & (s < S[-1])
+            hit = (np.abs(r[:, 0] * -t[k, 1] + r[:, 1] * t[k, 0]) < wide) & (s > car.s + 0.5) & (s < S[-1])
             if hit.any():
                 j = k[hit][0]
                 speed = max(0.0, o.v * float(math.cos(o.yaw) * t[j, 0] + math.sin(o.yaw) * t[j, 1])) if moving else 0.0
@@ -324,12 +326,12 @@ class Traffic:
         return False
 
     def ahead_of(self, car, ego):
-        """Does the ego stand in the lane of the car, in its direction?"""
+        """Does the ego stand in the lane of the car or half in it, in its direction?"""
         near = np.linalg.norm(car.P[:, :2] - [ego.x, ego.y], axis=1)
         k = int(np.clip(np.argmin(near), 1, len(near) - 2))
         d = car.P[k + 1, :2] - car.P[k - 1, :2]
         turn = (math.atan2(d[1], d[0]) - ego.yaw + math.pi) % (2 * math.pi) - math.pi
-        return near[k] < 1.3 and abs(turn) < 0.5
+        return near[k] < 2.1 and abs(turn) < 0.5
 
     def back_off(self, car, others, dt):
         """Drive back slowly along the way, while there is room behind."""

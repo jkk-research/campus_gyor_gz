@@ -17,6 +17,7 @@
       <collision name="body_collision">
         <pose>1.495 0 0.585 0 0 0</pose>
         <geometry><box><size>4.53 1.76 1.43</size></box></geometry>
+        <surface><contact><collide_bitmask>65532</collide_bitmask></contact></surface>
       </collision>
     </link>
 
@@ -58,10 +59,11 @@
       <visual name="visual">
         <geometry><mesh><uri>model://leaf/meshes/wheel.obj</uri></mesh></geometry>
       </visual>
-      <!-- spheres roll robustly on the terrain mesh -->
+      <!-- spheres roll robustly on the terrain mesh; they stick out beside the body, therefore they do not touch
+           other cars: bodies have the collide_bitmask 65532, the wheels of the Lexus 1, of the Leaf 2 -->
       <collision name="collision">
         <geometry><sphere><radius>0.300</radius></sphere></geometry>
-        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        <surface><contact><collide_bitmask>2</collide_bitmask></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
       </collision>
     </link>
     <joint name="front_left_wheel_joint" type="revolute">
@@ -91,7 +93,7 @@
       <!-- spheres roll robustly on the terrain mesh -->
       <collision name="collision">
         <geometry><sphere><radius>0.300</radius></sphere></geometry>
-        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        <surface><contact><collide_bitmask>2</collide_bitmask></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
       </collision>
     </link>
     <joint name="front_right_wheel_joint" type="revolute">
@@ -111,7 +113,7 @@
       <!-- spheres roll robustly on the terrain mesh -->
       <collision name="collision">
         <geometry><sphere><radius>0.300</radius></sphere></geometry>
-        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        <surface><contact><collide_bitmask>2</collide_bitmask></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
       </collision>
     </link>
     <joint name="rear_left_wheel_joint" type="revolute">
@@ -132,7 +134,7 @@
       <!-- spheres roll robustly on the terrain mesh -->
       <collision name="collision">
         <geometry><sphere><radius>0.300</radius></sphere></geometry>
-        <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+        <surface><contact><collide_bitmask>2</collide_bitmask></contact><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
       </collision>
     </link>
     <joint name="rear_right_wheel_joint" type="revolute">

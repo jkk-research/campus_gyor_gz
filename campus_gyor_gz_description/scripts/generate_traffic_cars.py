@@ -148,6 +148,8 @@ SDF = """<?xml version="1.0"?>
       <collision name="collision">
         <pose>0 0 0.90 0 0 0</pose>
         <geometry><box><size>4.48 1.76 1.0</size></box></geometry>
+        <!-- not the wheels of the Lexus and the Leaf, see there -->
+        <surface><contact><collide_bitmask>65532</collide_bitmask></contact></surface>
       </collision>
     </link>
     <plugin filename="ignition-gazebo-velocity-control-system" name="ignition::gazebo::systems::VelocityControl"/>
