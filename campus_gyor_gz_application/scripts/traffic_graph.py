@@ -121,13 +121,13 @@ class Graph:
     def locate(self, x, y, yaw, dist=1.6, angle=0.8):
         """[(lanelet, s)] of the lanelets the pose is on, nearest first."""
         d = np.hypot(self.pts[:, 0] - x, self.pts[:, 1] - y)
-        turn = np.abs((self.pt_yaw - yaw + np.pi) % (2 * np.pi) - np.pi)
+        near = np.flatnonzero(d <= dist)
         out = {}
-        for k in np.argsort(d):
-            if d[k] > dist:
-                break
-            if turn[k] < angle and self.pt_lane[k] not in out:
-                out[int(self.pt_lane[k])] = float(self.pt_s[k])
+        for k in near[np.argsort(d[near])]:
+            i, a = int(self.pt_lane[k]), self.pt_yaw[k]
+            if abs((a - yaw + np.pi) % (2 * np.pi) - np.pi) < angle and i not in out:
+                s = self.pt_s[k] + (x - self.pts[k, 0]) * np.cos(a) + (y - self.pts[k, 1]) * np.sin(a)
+                out[i] = float(min(max(s, 0.0), self.lanes[i].length))
         return list(out.items())
 
     def spawn(self, count, keep_clear=(), seed=1, gap=16.0):

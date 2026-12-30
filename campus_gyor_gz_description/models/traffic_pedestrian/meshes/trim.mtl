@@ -1,0 +1,16 @@
+newmtl skin
+Ka 0.8 0.6 0.48
+Kd 0.8 0.6 0.48
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+
+newmtl dark
+Ka 0.13 0.14 0.19
+Kd 0.13 0.14 0.19
+Ks 0.05 0.05 0.05
+Ns 10
+d 1
+illum 2
+

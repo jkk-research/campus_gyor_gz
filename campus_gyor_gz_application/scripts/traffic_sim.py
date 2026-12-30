@@ -11,6 +11,7 @@ How jams are avoided:
     its lanelet is closed for the route choice, the others turn off before it
   * a car that waits long takes another way at the next fork
   * a car nose to nose with a stopped ego backs off and lets it go
+  * they stop at a crossing somebody is on, or steps on (people_sim.py), and do not stand on one
 """
 import math
 import random
@@ -109,6 +110,8 @@ class Traffic:
         self.cars, self.egos = [], []
         self.locks = {}          # conflict -> {car name: side}
         self.waiting = {}        # (conflict, side) -> longest wait
+        self.crossings = {}      # lanelet -> [(from, to, key)] of the pedestrians and cyclists ...
+        self.busy = set()        # ... and the keys of those with somebody on them
         self.closed = set()
         self.time = 0.0
         self.passes = self.replans = 0
@@ -241,6 +244,11 @@ class Traffic:
                 out.append([a, b, {key}])
         return out
 
+    def crossings_ahead(self, car):
+        """[(s where the front of the car reaches a crossing, s where its rear has left it, key)]"""
+        return [(s0 + a - car.length / 2, s0 + b + car.length / 2, key) for i, s0 in car.route for a, b, key in self.crossings.get(i, ())
+                if car.s < s0 + b + car.length / 2 and s0 + a < car.s + 70]
+
     def take(self, car, zone):
         car.held.append(zone)
         for k, side in zone[2]:
@@ -371,6 +379,8 @@ class Traffic:
                                        if np.linalg.norm(pts[:, None] - lane[None], axis=2).min() < 2.5}
         if any(name != car.name for k in areas for name in self.locks.get(k, {})):
             return False
+        if any(key in self.busy and a - 2 < end for a, _, key in self.crossings_ahead(car)):
+            return False
         # and the own lane behind the ego, to come back
         last = max([end] + [z[1] for z in groups])
         if any(o is not ego and rear < s < last + car.length + GAP for _, _, o, s in obstacles(car, others)):
@@ -414,7 +424,9 @@ class Traffic:
             if dist < car.v ** 2 / (2 * 1.5) + (14 if ring else 7) and not any(s < zone[0] and v < 0.5 for _, v, _, s in obs):
                 asking.append((-max(0.0, car.wait - 8), not ring, dist, car.name, car, obs, zone))
         for *_, car, obs, zone in sorted(asking, key=lambda q: q[:4]):
-            slow = min([s for _, v, _, s in obs if v < 2.0 and s > zone[0]], default=math.inf)
+            slow = min([s for _, v, _, s in obs if v < 2.0 and s > zone[0]]
+                       + [s + car.length / 2 + 1.0 for s, _, key in self.crossings_ahead(car) if key in self.busy and s > zone[0]],
+                       default=math.inf)
             if self.is_free(car, zone, ego_sides, slow):
                 self.take(car, zone)
         self.waiting = {}
@@ -510,10 +522,15 @@ class Traffic:
             acc = min(acc, follow(gap, v, rest))
             if v < 0.3:
                 car.stop_at = min(car.stop_at, car.s + gap - rest)
-        if zone is not None and zone not in car.held:
-            stop = zone[0] - car.s - 0.7
+        lines = [zone[0]] if zone is not None and zone not in car.held else []
+        for a, b, key in self.crossings_ahead(car):
+            jam = any(v < 1.0 and s - GAP - car.length / 2 < b and s > a for _, v, o, s in obs if o not in self.egos)
+            if (key in self.busy or jam) and car.v ** 2 / (2 * max(a - car.s, 0.05)) < 5:
+                lines.append(a)
+        for line in lines:
+            stop = line - car.s - 0.7
             if stop > -0.7:
-                car.stop_at = min(car.stop_at, zone[0] - 0.7)
+                car.stop_at = min(car.stop_at, line - 0.7)
                 if car.v ** 2 / (2 * max(stop, 0.05)) > 0.8 or stop < 1.0:
                     acc = min(acc, -min(6.0, car.v ** 2 / (2 * max(stop, 0.05))) if stop < 40 else acc)
                     if stop < 0.3:

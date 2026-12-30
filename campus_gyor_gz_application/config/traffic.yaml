@@ -2,6 +2,7 @@
 traffic_node:
   ros__parameters:
     speed_factor: 0.9          # speed of the traffic / speed limit of the lanelet
+    people_range: 100.0        # [m] around the egos: here the pedestrians and cyclists live; 0: on all paths
     ground_truth_range: 80.0   # [m] objects around each ego
     ground_truth_rate: 10.0    # [Hz] at most (one message per odometry stamp of the ego)
     label_size: 3.0            # [m] letter height of the RViz2 labels (marker namespace "label")

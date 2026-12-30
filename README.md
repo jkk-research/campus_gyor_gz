@@ -19,8 +19,8 @@ The Gazebo world frame **is** the `map` frame of the PCD / lanelet2 maps
 
 | package | content |
 |---|---|
-| `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_sidewalks`, `campus_gyor_borozo`, `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`, `traffic_sedan`, `traffic_wagon`; generator scripts |
-| `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `config/bridge.yaml`, `gazebo.launch.py` (Gazebo + `ros_gz_bridge`: car `cmd_vel` / `odom` / `tf`; `sensor_bridge`: `/clock`, lidars, cameras) |
+| `campus_gyor_gz_description` | Gazebo models: `campus_gyor_ground` (plain colours), `campus_gyor_ground_reference` (Science Park II colours), `campus_gyor_river`, `campus_gyor_road` (lanelet2 paint), `campus_gyor_sidewalks`, `campus_gyor_borozo`, `campus_gyor_buildings`, `campus_gyor_trees`, `leaf`, `lexus`, `traffic_sedan`, `traffic_wagon`, `traffic_pedestrian`, `traffic_cyclist`; generator scripts |
+| `campus_gyor_gz_gazebo` | world `campus_gyor.sdf`, GUI `config/gui.config`, `config/bridge.yaml`, `gazebo.launch.py` (Gazebo + `ros_gz_bridge`: car `cmd_vel` / `odom` / `tf`; `sensor_bridge`: `/clock`, lidars, cameras; `pose_bridge`: pedestrians, cyclists) |
 | `campus_gyor_gz_bringup` | top-level launch (`campus_gyor.launch.py`), RViz2 config & launch (`config/campus_gyor.rviz`, `rviz.launch.py`), Lanelet2 marker launch (`lanelet.launch.py`) |
 | `campus_gyor_gz_application` | traffic with ground truth (`application.launch.py`), the Nissan on a waypoint route (`nissan_wayp.launch.py`) |
 
@@ -179,7 +179,7 @@ Order: `generate_ground.py` → `generate_buildings.py --cache …` →
 `generate_ground_colour.py` → `cut_ground.py` → `generate_road.py` →
 `simplify_road.py` → `generate_street_details.py` → `generate_sidewalks.py` → `generate_slide_park.py` →
 `generate_trees.py` (the trees keep off the road model and the slide park) →
-`trees_off_paths.py` → `generate_hooks.py` → `correct_heights.py` → `surfaces.py`.
+`trees_off_paths.py` → `generate_hooks.py` → `correct_heights.py` → `surfaces.py` → `generate_paths.py`.
 
 `correct_heights.py` takes wrong steps out of the roads: the PCD has two ground layers 0.4–0.7 m apart (a line
 through the campus and the roundabout in front of the Spar), and where it shows nothing the heights are
@@ -377,22 +377,43 @@ at 1 Hz. `/clock` ticks at 100 Hz (`clock_rate`), because every node with `use_s
 ros2 launch campus_gyor_gz_application application.launch.py
 ```
 
-starts the campus with 12 low-poly cars (`traffic_vehicles:=20`, `traffic:=false`,
-`traffic_seed:=2`, `traffic_area:=all` also over the Jedlik bridge; the arguments of
-`campus_gyor.launch.py` work too). Only standard messages, nothing to install.
+starts the campus with 12 low-poly cars, and 20 pedestrians and 6 cyclists around the Nissan and the Lexus
+(`traffic_vehicles:=20`, `pedestrians:=0`, `cyclists:=0`, `traffic:=false` for none of them, `traffic_seed:=2`,
+`traffic_area:=all` also over the Jedlik bridge; the arguments of `campus_gyor.launch.py` work too). Only standard
+messages, nothing to install.
 
-![traffic](docs/traffic.png)
+![traffic](docs/traffic.jpg)
 
 | topic | type | |
 |---|---|---|
-| `/<ego>/ground_truth/objects` | `vision_msgs/Detection3DArray` | vehicles within 80 m of `nissan9` / `lexus3` (the other ego too), nearest first, `map` frame, true Gazebo poses, 10 Hz, stamped like the ego's odometry message |
+| `/<ego>/ground_truth/objects` | `vision_msgs/Detection3DArray` | cars, pedestrians and cyclists (`class_id` `car`, `pedestrian`, `bicycle`) within 80 m of `nissan9` / `lexus3` (the other ego too), nearest first, `map` frame, true Gazebo poses, 10 Hz, stamped like the ego's odometry message |
 | `/<ego>/ground_truth/markers` | `visualization_msgs/MarkerArray` | the same for RViz2; namespaces `ego` (the vehicle itself), `box`, `label` (name and speed, size: `label_size` in `traffic.yaml`), `predicted_path` can be switched separately |
 | `/traffic/<name>/odom` | `nav_msgs/Odometry` | true pose and speed of each car (`car_01` …), 20 Hz |
-| `/traffic/<name>/predicted_path` | `nav_msgs/Path` | planned way for the next 5 s; the stamps of the poses lie in the future |
+| `/traffic/poses` | `tf2_msgs/TFMessage` | where all pedestrians (`pedestrian_01` …) and cyclists (`cyclist_01` …) are, 20 Hz |
+| `/traffic/<name>/predicted_path` | `nav_msgs/Path` | planned way of a car, pedestrian or cyclist for the next 5 s; the stamps of the poses lie in the future |
 
 The cars keep to the lanelets, reserve the junctions and give way to the egos
 (`scripts/traffic_sim.py`, `config/traffic.yaml`); they are moved by velocity commands, without
 wheel physics. `generate_traffic_lanes.py` makes the lane graph from the lanelet2 map.
+
+The pedestrians and cyclists (`scripts/people_sim.py`) live on the sidewalks and cycle paths within 100 m of the two cars
+(`people_range`). At a crosswalk they go as soon as everybody who comes can still stop, and the cars of the traffic do
+stop; elsewhere they wait for a gap. They are static models without collision, `pose_bridge` puts all of them in place
+with one message: 50 of them take a tenth of what 50 bodies with physics do. If an ego touches somebody, the terminal says so.
+
+**Paths** – `generate_paths.py` joins the lines of the sidewalks (`data/sidewalk_lines.json`) and the crosswalks of the
+lanelet2 map to a network of 9.7 km, `config/paths.json` (© OpenStreetMap contributors, ODbL). It can also write the
+paths into a lanelet2 map, without changing anything else in it, as in `lanelet2_map_2026_12_28_pedestrian.osm` of
+[lanelet2_maps](https://github.com/jkk-research/lanelet2_maps/tree/main/GyorUni):
+
+```bash
+python3 campus_gyor_gz_description/scripts/generate_paths.py --lanelet lanelet2_map_2026_12_28.osm \
+  --lanelet-out lanelet2_map_2026_12_28_pedestrian.osm
+```
+
+There all of them are `walkway` lanelets, with `participant:pedestrian` and `participant:bicycle` for who may use them, and
+none touches a lane. The 37 crossings without a crosswalk in the map are left out, because Autoware would give way at each
+of them. If the map holds paths from an earlier run, the new ones take their place.
 
 ## The Nissan on a route
 

@@ -17,6 +17,8 @@ next strip and are cut along its edge.
 Low poly: a strip has a cross-section only where its line, width or height
 changes by more than TOL; no textures, visual only (the ground has the collision).
 
+The centre lines go to data/sidewalk_lines.json, for the people who walk there (generate_paths.py).
+
   generate_sidewalks.py --pcd pointcloud_map_2026_07_20_only_ground.pcd --lanelet lanelet2_map_2026_12_03.osm
   generate_sidewalks.py --overpass answer.json    # data/footways.json anew, see QUERY
 """
@@ -44,6 +46,7 @@ from sp2_common import MAP_ORIGIN, utm  # noqa: E402
 ROOT = os.path.dirname(HERE)
 MODELS = os.path.join(ROOT, "models")
 DATA = os.path.join(ROOT, "data", "footways.json")
+LINES = os.path.join(ROOT, "data", "sidewalk_lines.json")
 QUERY = '[out:json];way["highway"](47.688,17.618,47.700,17.638);out body geom;'
 
 TOP = 0.13          # [m] above the ground mesh (the road paint ends at 0.08)
@@ -539,12 +542,79 @@ class Mesh:
         return sum(map(len, self.f.values()))
 
 
+def save_lines(lines, ramps, path):
+    """Centre lines, split where they meet -> nodes and ways, input of generate_paths.py.
+
+    They meet where OpenStreetMap has a point in both of them. One-way cycle paths run in the direction of travel."""
+    along = lambda P: np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]  # noqa: E731
+    ways = {w["id"]: w for w in json.load(open(DATA))["ways"]}
+    meet, nodes, out = {}, [], []
+    for i, c in enumerate(lines):
+        if c["osm"] is None:
+            continue
+        s, f = along(c["C"]), along(c["osm"])
+        for q, u in zip(np.round(c["osm"], 1), f / f[-1]):
+            d = np.hypot(*(c["C"] - q).T)
+            j = int((d + 12 * np.abs(s / s[-1] - u)).argmin())
+            if d[j] < 9:                # the wider one that goes on there keeps its place
+                meet.setdefault(tuple(q), []).append(((2 if 0.02 < u < 0.98 else 1) * c["wid"].max(), i, s[j], c["C"][j]))
+    stops = [[] for _ in lines]
+    for found in meet.values():
+        if len({i for _, i, _, _ in found}) > 1:
+            nodes.append(max(found, key=lambda v: v[0])[3])
+            for _, i, s, _ in found:
+                stops[i].append((s, len(nodes) - 1))
+
+    def add(P, a, b, k, wid, **more):
+        P = cv2.approxPolyDP(P.astype(np.float32)[:, None], 0.03, False)[:, 0]
+        out.append(dict(a=a, b=b, k=k, w=round(float(wid), 2), xy=[round(float(v), 2) for v in P.ravel()], **more))
+
+    for c, at in zip(lines, stops):
+        C, s = c["C"], along(c["C"])
+        at = sorted(at)
+        for e, q in ((0, C[0]), (-1, C[-1])):
+            if not at or abs(at[e][0] - (0 if e == 0 else s[-1])) > 2:
+                nodes.append(q)
+                at.insert(0 if e == 0 else len(at), (0.0 if e == 0 else s[-1], len(nodes) - 1))
+        more, turn = ({"red": c["red"]} if c["k"] == "both" else {}), False
+        if c["one"]:
+            place = lambda q: np.hypot(*(c["osm"] - q).T).argmin()  # noqa: E731
+            line = [np.array(ways[i]["p"], float).reshape(-1, 2) / 10 for i in c["ids"] if ways[i].get("o")]
+            turn = sum(int(place(q[-1])) - int(place(q[0])) for q in line) < 0
+            more["one"] = 1
+            if turn and "red" in more:
+                more["red"] = "R" if more["red"] == "L" else "L"
+        wid = np.median(c["wid"][c["ok"]]) if c["ok"].any() else WIDTH[c["k"]]
+        for (s0, a), (s1, b) in zip(at, at[1:]):
+            if s1 - s0 > 0.5 and a != b:
+                v = np.r_[s0, s[(s > s0) & (s < s1)], s1]
+                P = np.c_[np.interp(v, s, C[:, 0]), np.interp(v, s, C[:, 1])]
+                add(P[::-1], b, a, c["k"], wid, **more) if turn else add(P, a, b, c["k"], wid, **more)
+
+    o, u = np.array(BRIDGE["o"]), np.array(BRIDGE["u"])         # the sidewalks of the bridge, ramp to ramp
+    across = np.array([-u[1], u[0]])
+    for k, side in enumerate(BRIDGE["sides"]):
+        t = np.linspace(*BRIDGE["s"], 20)[1:-1, None]
+        half = across * (side["width"] / 2 * (1 if k else -1))
+        first, last = sorted((r for r in ramps if r[1] @ half > 0), key=lambda r: r[0][-1] @ u)
+        mid = [(e[0][:, :2] + e[-1][:, :2]) / 2 for _, _, e in (first, last)]
+        nodes += [mid[0][-1], mid[1][-1]]
+        add(np.vstack([mid[0][::-1], o + t * u + across * (side["rail"][0] + side["rail"][1] * t) - half, mid[1]]),
+            len(nodes) - 2, len(nodes) - 1, "both", side["width"], red="L" if k == 0 else "R", bridge=1)
+    with open(path, "w") as f:
+        f.write('{"source": "lines (c) OpenStreetMap contributors, ODbL 1.0, fitted to the lidar map", "frame": "map, metres",\n"nodes": '
+                + json.dumps([[round(float(v), 2) for v in q] for q in nodes], separators=(",", ":")) + ',\n"ways": [\n'
+                + ",\n".join(json.dumps(r, separators=(",", ":")) for r in out) + "\n]}\n")
+    print(f"wrote {path}: {len(nodes)} nodes, {len(out)} ways, {os.path.getsize(path) / 1024:.0f} kB")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--overpass", help="Overpass answer of QUERY: only writes data/footways.json")
     p.add_argument("--pcd", help="ground cloud with intensity (without it: OSM lines and default widths)")
     p.add_argument("--lanelet", default=os.path.expanduser("~/.cache/campus_gyor_gz/lanelet2_map_2026_12_03.osm"))
     p.add_argument("--out-dir", default=os.path.join(MODELS, "campus_gyor_sidewalks"))
+    p.add_argument("--lines", default=LINES, help="where the centre lines go")
     p.add_argument("--plot", help="overview PNG")
     a = p.parse_args()
     if a.overpass:
@@ -588,6 +658,7 @@ def main():
     M, length, fitted, shown, moved = Mesh(), {}, 0.0, [], []
     tips = []                               # section at the ends of the strips: paving, red, paving between 4 points; way in
     built = []                              # OSM line and final centre line of the chains, for the ends of the next ones
+    lines = []                              # the same with all that save_lines wants to know
 
     lane_edge, clear, tar = Field(G, road), Field(G, blocked), Field(G, G.polys(np.concatenate(
         [tri("campus_gyor_road/meshes/asphalt.obj"), tri("campus_gyor_road/meshes/parking.obj")])))
@@ -868,6 +939,7 @@ def main():
         dr, dl = G.at(to_road, C - N * wid[:, None] / 2, 99), G.at(to_road, C + N * wid[:, None] / 2, 99)
         by_road = np.minimum(dr, dl) < 15
         near_r = (np.sign(dl - dr) * by_road).sum() > 0
+        lines.append(dict(ids=c["ids"], osm=c["osm"], k=k, C=C, wid=wid, ok=room & ok, one=one, red="R" if near_r == one else "L"))
         strip(C, wid, room & ok, k, one, near_r == one, attached, c["ids"][0])
     for w in ways:                      # sidewalks known only as a tag of the road
         if w["k"] != "road" or PARK.PATHS.get(w["id"], w) is None:
@@ -882,10 +954,12 @@ def main():
             C, wid, ok = fit_in(C, wid, np.zeros(len(C), bool), (False, False))
             lab, n = ndimage.label(ok)
             ok &= np.r_[0, np.bincount(lab.ravel(), minlength=n + 1)[1:]][lab] > 15 / (STEP / 2)
+            lines.append(dict(osm=None, k="walk", C=C, wid=wid, ok=ok, one=False))
             strip(C, wid, ok, "walk", False, False, [False, False], w["id"])
 
     for ramp in bridge:
         draw_ramp(*ramp)
+    save_lines(lines, bridge, a.lines)
     for c, r0, r1 in APRONS:            # flush with the road outside, rising to the island kerb
         t = np.linspace(0, 2 * np.pi, 33)
         u = np.c_[np.cos(t), np.sin(t)]

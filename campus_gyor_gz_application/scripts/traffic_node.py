@@ -1,33 +1,40 @@
 #!/usr/bin/env python3
-"""Drives the traffic cars of the Gyor campus in Gazebo and publishes ground truth.
+"""Moves the traffic of the Gyor campus in Gazebo, cars, pedestrians and cyclists, and publishes ground truth.
 
   in   /traffic/<name>/odom, /<ego>/odom          nav_msgs/Odometry (map frame, from Gazebo)
   out  /traffic/<name>/cmd_vel                    geometry_msgs/Twist (body frame, to Gazebo)
+       /traffic/poses                             tf2_msgs/TFMessage, where all pedestrians and cyclists are, 20 Hz:
+                                                  pose_bridge puts them there
        /traffic/<name>/predicted_path             nav_msgs/Path, planned way: the pose stamps lie in the future
-       /<ego>/ground_truth/objects                vision_msgs/Detection3DArray, vehicles around the ego,
+       /<ego>/ground_truth/objects                vision_msgs/Detection3DArray, everybody around the ego,
                                                   nearest first, map frame, stamp = odometry of the ego
        /<ego>/ground_truth/markers                visualization_msgs/MarkerArray
 
-The poses of the ground truth are the true ones of Gazebo, the behaviour is in traffic_sim.py.
+The poses of the ground truth are the true ones of Gazebo, the behaviour is in traffic_sim.py and people_sim.py.
 Time is taken from the odometry stamps (simulation time).
 """
 import math
+import signal
 
 import numpy as np
 import rclpy
 from builtin_interfaces.msg import Duration, Time
-from geometry_msgs.msg import Point, PoseStamped, Twist
+from geometry_msgs.msg import Point, PoseStamped, Quaternion, TransformStamped, Twist
 from nav_msgs.msg import Odometry, Path
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from tf2_msgs.msg import TFMessage
 from vision_msgs.msg import Detection3D, Detection3DArray, ObjectHypothesisWithPose
 from visualization_msgs.msg import Marker, MarkerArray
 
+from people_sim import People, Person
 from traffic_graph import Graph
 from traffic_sim import Body, Traffic
 
 STEP = 0.04         # [s] period of the behaviour and of cmd_vel
+WALK = 0.05         # [s] period of the pedestrians and cyclists
 EGO_COLOURS = (1.0, 0.8, 0.1, 1.0), (0.3, 0.9, 0.3, 1.0)     # RViz2 marker of each ego
+COLOURS = {'car': (0.1, 0.7, 1.0, 0.6), 'pedestrian': (1.0, 0.35, 0.55, 0.8), 'bicycle': (0.75, 0.45, 1.0, 0.8)}
 LOST = 1.0          # [m] a car pushed away further than this waits until it is back on its way
 
 
@@ -45,6 +52,11 @@ def matrix(q):
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
                      [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def quaternion(yaw, pitch):
+    cy, sy, cp, sp = math.cos(yaw / 2), math.sin(yaw / 2), math.cos(pitch / 2), math.sin(pitch / 2)
+    return Quaternion(x=-sy * sp, y=cy * sp, z=sy * cp, w=cy * cp)
 
 
 def from_yaw_pitch(yaw, pitch):
@@ -82,6 +94,8 @@ class TrafficNode(Node):
         self.names = [n for n in p('vehicles', ['']).value if n]
         kinds = p('kinds', ['']).value
         self.graph_args = p('lanes_file', '').value, p('area', 'campus').value
+        self.pedestrians, self.cyclists = ([n for n in p(kind, ['']).value if n] for kind in ('pedestrians', 'cyclists'))
+        self.paths_file, self.people_range = p('paths_file', '').value, p('people_range', 100.0).value
         self.seed, self.speed_factor = p('seed', 1).value, p('speed_factor', 0.9).value
         self.range = p('ground_truth_range', 80.0).value
         self.label_size = p('label_size', 3.0).value
@@ -96,6 +110,9 @@ class TrafficNode(Node):
             self.cmd[n] = self.create_publisher(Twist, f'/traffic/{n}/cmd_vel', 1)
             self.path[n] = self.create_publisher(Path, f'/traffic/{n}/predicted_path', 1)
             self.create_subscription(Odometry, f'/traffic/{n}/odom', lambda m, n=n: self.on_car(n, m), qos_profile_sensor_data)
+        for n in self.pedestrians + self.cyclists:
+            self.path[n] = self.create_publisher(Path, f'/traffic/{n}/predicted_path', 1)
+        self.poses = self.create_publisher(TFMessage, '/traffic/poses', 1)
         self.objects, self.markers, self.last_gt = {}, {}, {}
         self.egos = [e for e in p('egos', ['nissan9', 'lexus3']).value if e]
         for e in self.egos:
@@ -106,7 +123,8 @@ class TrafficNode(Node):
         self.reset()
 
     def reset(self):
-        self.traffic, self.first, self.last, self.count, self.logged = None, None, None, 0, 0.0
+        self.traffic, self.people, self.first, self.last, self.count, self.logged = None, None, None, None, 0, 0.0
+        self.walked, self.touched = None, {}
         self.last_gt = {e: -1.0 for e in self.egos}
         for t in self.truth.values():
             t.msg = None
@@ -114,37 +132,54 @@ class TrafficNode(Node):
     # --------------------------------------------------------------- driving
     def on_car(self, name, msg):
         now = seconds(msg.header.stamp)
+        self.check(now)
+        self.truth[name].update(msg)
+        self.tick(now)
+
+    def check(self, now):
         if self.last is not None and now < self.last - 1.0:
             self.get_logger().info('simulation time jumped back: starting again')
             self.reset()
-        self.truth[name].update(msg)
+
+    def tick(self, now, drive=True):
         if self.traffic is None:
             self.first = now if self.first is None else self.first
-            if all(self.truth[n].msg for n in self.names) or now - self.first > 5.0:
-                self.start()
-            self.last = now
-        elif now - self.last >= STEP - 1e-6:
+            if all(self.truth[n].msg for n in self.names + self.egos) or now - self.first > (5.0 if self.names else 1.0):
+                self.start(now)
+            self.last = self.due = now
+            return
+        if self.people and now >= self.due - 1e-4:      # first: they are shown as late as this message leaves
+            self.due = max(self.due + WALK, now + WALK / 2)
+            self.walk(now)
+        if drive and now - self.last >= STEP - 1e-6:
             dt, self.last = min(now - self.last, 0.2), now
             self.step(now, dt)
 
-    def start(self):
+    def start(self, now):
         self.traffic = Traffic(Graph(*self.graph_args), self.seed, self.speed_factor)
-        for e in self.egos:
-            body = Body(e, *self.truth[e].size)
-            self.traffic.egos.append(body)
+        self.traffic.egos = [Body(e, *self.truth[e].size) for e in self.egos]
+        self.see_egos(now, 0.0)
         for n in self.names:
             t = self.truth[n]
             if t.msg is None:
                 self.get_logger().warning(f'{n}: no odometry, not driven')
             elif not self.traffic.add_car(n, self.kinds.get(n, 'car'), *t.p[:2], t.yaw):
                 self.get_logger().warning(f'{n}: not on a lanelet, not driven')
-        self.get_logger().info(f'{len(self.traffic.cars)} cars on {len(self.traffic.graph.lanes)} lanelets')
+        if self.pedestrians or self.cyclists:
+            # the crossings of all roads, also where the traffic does not go: an ego may
+            self.people = People(self.paths_file, Graph(self.graph_args[0], 'all'), self.pedestrians, self.cyclists, self.seed, self.people_range)
+            self.traffic.crossings = self.people.on_lane
+        self.get_logger().info(f'{len(self.traffic.cars)} cars on {len(self.traffic.graph.lanes)} lanelets, '
+                               f'{len(self.pedestrians)} pedestrians, {len(self.cyclists)} cyclists')
 
-    def step(self, now, dt):
+    def see_egos(self, now, dt):
         for body in self.traffic.egos:
             t = self.truth[body.name]
             if t.msg is not None:
                 body.move(*t.ground(now), t.yaw, t.speed, dt)
+
+    def step(self, now, dt):
+        self.see_egos(now, dt)
         self.traffic.step(dt)
         self.count += 1
         for car in self.traffic.cars:
@@ -181,11 +216,34 @@ class TrafficNode(Node):
                     f'{max(c.stopped for c in cars):.0f} s, passed parked vehicles: {self.traffic.passes}, '
                     f'other way taken: {self.traffic.replans}')
 
+    def walk(self, now):
+        """One step of the pedestrians and cyclists. Gazebo shows them where they are in the middle of the period."""
+        self.people.step(min(now - self.walked, 0.2) if self.walked is not None else WALK, self.traffic)
+        self.walked, self.traffic.busy = now, self.people.busy
+        out = TFMessage()
+        for p in self.people.people:
+            x, y, z, yaw, pitch = p.pose(WALK / 2)
+            t = TransformStamped(child_frame_id=p.name)
+            t.header.frame_id, t.header.stamp = 'map', to_stamp(now)
+            t.transform.translation.x, t.transform.translation.y, t.transform.translation.z = x, y, z
+            t.transform.rotation = quaternion(yaw, pitch)
+            out.transforms.append(t)
+        self.poses.publish(out)
+        for p, o in self.people.hits(self.traffic):
+            if now - self.touched.get((p.name, o.name), -10.0) > 10.0:
+                self.get_logger().warning(f'{o.name} hit {p.name} at x {p.x:.1f}, y {p.y:.1f}')
+            self.touched[p.name, o.name] = now
+
     def publish_paths(self, now):
         self.predicted = {}
-        for car in self.traffic.cars:
-            poses = self.predicted[car.name] = self.traffic.predict(car, self.times)
-            if not self.path[car.name].get_subscription_count():
+        shown = any(m.get_subscription_count() for m in self.markers.values())
+        for o in self.traffic.cars + [p for p in (self.people.people if self.people else ()) if not p.hidden]:
+            wanted = self.path[o.name].get_subscription_count()
+            if not wanted and not shown:
+                continue
+            poses = [o.pose(t)[:4] for t in self.times] if isinstance(o, Person) else self.traffic.predict(o, self.times)
+            self.predicted[o.name] = poses
+            if not wanted:
                 continue
             path = Path()
             path.header.frame_id, path.header.stamp = 'map', to_stamp(now)
@@ -195,37 +253,47 @@ class TrafficNode(Node):
                 q.pose.position.x, q.pose.position.y, q.pose.position.z = float(x), float(y), float(z)
                 q.pose.orientation.z, q.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
                 path.poses.append(q)
-            self.path[car.name].publish(path)
+            self.path[o.name].publish(path)
 
     # ---------------------------------------------------------- ground truth
     def on_ego(self, ego, msg):
         t = self.truth[ego]
+        self.check(seconds(msg.header.stamp))
         t.update(msg)
+        self.tick(t.t, drive=not self.names)
         if t.t - self.last_gt[ego] < self.gt_period - 1e-3 and t.t >= self.last_gt[ego]:
             return
         self.last_gt[ego] = t.t
-        near = []
+        shown = self.markers[ego].get_subscription_count()
+        if not shown and not self.objects[ego].get_subscription_count():
+            return
+        near = []        # distance, name, kind, size, centre, attitude, speed
         for n, o in self.truth.items():
             if n != ego and o.msg is not None and abs(o.t - t.t) < 1.0:
                 p = o.ground(t.t)
                 d = math.hypot(*(p - t.p)[:2])
                 if d <= self.range:
-                    near.append((d, n, o, p + o.R @ [0, 0, o.size[2] / 2]))
+                    near.append((d, n, 'car', o.size, p + o.R @ [0, 0, o.size[2] / 2], o.msg.pose.pose.orientation, o.speed))
+        for o in self.people.people if self.people else ():
+            d = math.hypot(o.x - t.p[0], o.y - t.p[1])
+            if d <= self.range and not o.hidden:
+                x, y, z, yaw, pitch = o.pose(t.t - (self.walked or t.t))
+                near.append((d, o.name, 'bicycle' if o.bike else 'pedestrian', o.size, (x, y, z + o.size[2] / 2), quaternion(yaw, pitch), o.v))
         near.sort(key=lambda q: q[0])
         out = Detection3DArray()
         out.header.frame_id, out.header.stamp = 'map', msg.header.stamp
-        for _, n, o, centre in near:
+        for _, n, kind, size, centre, attitude, _ in near:
             d = Detection3D(header=out.header, id=n)
             d.bbox.center.position.x, d.bbox.center.position.y, d.bbox.center.position.z = (float(q) for q in centre)
-            d.bbox.center.orientation = o.msg.pose.pose.orientation
-            d.bbox.size.x, d.bbox.size.y, d.bbox.size.z = (float(q) for q in o.size)
+            d.bbox.center.orientation = attitude
+            d.bbox.size.x, d.bbox.size.y, d.bbox.size.z = (float(q) for q in size)
             h = ObjectHypothesisWithPose()
-            h.hypothesis.class_id, h.hypothesis.score = 'car', 1.0
+            h.hypothesis.class_id, h.hypothesis.score = kind, 1.0
             h.pose.pose = d.bbox.center
             d.results.append(h)
             out.detections.append(d)
         self.objects[ego].publish(out)
-        if self.markers[ego].get_subscription_count():
+        if shown:
             self.markers[ego].publish(self.make_markers(out, near, t, EGO_COLOURS[self.egos.index(ego) % len(EGO_COLOURS)]))
 
     def make_markers(self, objects, near, ego, colour):
@@ -249,16 +317,17 @@ class TrafficNode(Node):
             m.pose.orientation = ego.msg.pose.pose.orientation
             m.scale.x, m.scale.y, m.scale.z = (float(q) for q in size)
         m.points = [Point(x=-0.4 * length), Point(x=0.4 * length)]
-        for k, ((_, n, o, centre), d) in enumerate(zip(near, objects.detections)):
-            m = marker('box', k, Marker.CUBE, (0.1, 0.7, 1.0, 0.6))
+        for k, ((_, n, kind, _, centre, _, speed), d) in enumerate(zip(near, objects.detections)):
+            m = marker('box', k, Marker.CUBE, COLOURS[kind])
             m.pose, m.scale = d.bbox.center, d.bbox.size
             m = marker('label', k, Marker.TEXT_VIEW_FACING, (1.0, 1.0, 1.0, 1.0))
-            m.pose.position.x, m.pose.position.y, m.pose.position.z = centre[0], centre[1], centre[2] + 1 + self.label_size
-            m.scale.z, m.text = self.label_size, f'{n}\n{3.6 * abs(o.speed):.0f} km/h'
+            letters = self.label_size * (1.0 if kind == 'car' else 0.4)
+            m.pose.position.x, m.pose.position.y, m.pose.position.z = (float(q) for q in (centre[0], centre[1], centre[2] + 1 + letters))
+            m.scale.z, m.text = letters, f'{n}\n{3.6 * abs(speed):.0f} km/h'
             poses = getattr(self, 'predicted', {}).get(n)
-            if poses and abs(o.speed) > 0.2:
+            if poses and abs(speed) > 0.2:
                 m = marker('predicted_path', k, Marker.LINE_STRIP, (1.0, 0.6, 0.1, 0.9))
-                m.scale.x = 0.25
+                m.scale.x = 0.25 if kind == 'car' else 0.12
                 m.points = [Point(x=float(q[0]), y=float(q[1]), z=float(q[2]) + 0.2) for q in poses]
         return out
 
@@ -274,6 +343,7 @@ def main():
         if rclpy.ok():           # publishing while the launch shuts down is no error
             raise
     finally:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)     # Ctrl+C and the launch both send one
         node.destroy_node()
         rclpy.try_shutdown()
 
