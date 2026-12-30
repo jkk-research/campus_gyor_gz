@@ -37,7 +37,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'lanelet_osm',
             default_value=os.path.join(os.path.expanduser('~'), '.cache', 'campus_gyor_gz',
-                                     'lanelet2_map_2026_12_03.osm'),
+                                     'lanelet2_map_2026_12_28.osm'),
             description='Lanelet2 .osm map file',
         ),
         DeclareLaunchArgument('lanelet_download', default_value='false',

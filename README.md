@@ -55,13 +55,13 @@ ros2 launch campus_gyor_gz_bringup rviz.launch.py
 
 Publish the Lanelet2 map on `/lanelet_markers` (`MarkerArray`, via
 `lanelet2_rviz2`; the `.osm` file is not stored in the repository and defaults to
-`~/.cache/campus_gyor_gz/lanelet2_map_2026_12_03.osm`):
+`~/.cache/campus_gyor_gz/lanelet2_map_2026_12_28.osm`):
 
 ```bash
 # Download with wget on first run (or download manually into ~/.cache/campus_gyor_gz/)
 ros2 launch campus_gyor_gz_bringup lanelet.launch.py download:=true
 # Manual wget equivalent:
-# wget -P ~/.cache/campus_gyor_gz https://raw.githubusercontent.com/jkk-research/lanelet2_maps/refs/heads/main/GyorUni/lanelet2_map_2026_12_03.osm
+# wget -P ~/.cache/campus_gyor_gz https://raw.githubusercontent.com/jkk-research/lanelet2_maps/refs/heads/main/GyorUni/lanelet2_map_2026_12_28.osm
 ```
 
 Both together with Gazebo:
@@ -256,7 +256,7 @@ sensors do not see them; select one and use "Move to"):
 | `Uveges` | bld 4025 Üveges, centre of the placed building |
 
 ```bash
-python3 campus_gyor_gz_description/scripts/generate_hooks.py $SP /path/to/lanelet2_map_2026_12_03.osm
+python3 campus_gyor_gz_description/scripts/generate_hooks.py $SP /path/to/lanelet2_map_2026_12_28.osm
 ```
 
 ## Sidewalks
@@ -441,9 +441,8 @@ there). Every layer is cut 3 m inside the ground outline (`--edge-margin`), so
 lanelets that run on beyond the modelled area end inside it.
 `simplify_road.py` then merges the triangles where the ground is flat (119 k → 25 k).
 
-The road edges are drawn with `tools/lanelet2_rviz2_road_edges.patch`, a patch for lanelet2_rviz2
-(commit bd54f4f) that draws the outline of all lanelets together, without loose ends at the
-roundabouts; it improves the RViz view too (`git apply` it in that repository).
+It needs the branch `lanelet2_pretty_display` of lanelet2_rviz2 (commit 7587fb3 or newer), which draws the
+outline of all lanelets together, without loose ends at the roundabouts.
 
 `generate_road.py` takes the rendered triangles either from the running node
 (`--osm map.osm`, over ROS 2) or from an offline dump of the same renderer
@@ -453,11 +452,15 @@ roundabouts; it improves the RViz view too (`git apply` it in that repository).
 source /opt/ros/humble/setup.bash
 cmake -S campus_gyor_gz_description/tools/lanelet_dump -B /tmp/lanelet_dump \
   -DLANELET2_RVIZ2_SRC=$HOME/ros2_ws/src/lanelet2_rviz2 && cmake --build /tmp/lanelet_dump
-/tmp/lanelet_dump/lanelet_dump /path/to/lanelet2_map_2026_12_03.osm /tmp/markers.txt
+/tmp/lanelet_dump/lanelet_dump /path/to/lanelet2_map_2026_12_28.osm /tmp/markers.txt
 python3 campus_gyor_gz_description/scripts/generate_road.py --markers /tmp/markers.txt
 ```
 
 Run it after `generate_ground.py` (the paint follows the ground mesh).
+
+After a new lanelet2 map ground, trees and sidewalks can stay, unless a new lane runs over them. Run again, all of them with
+the new map: `generate_road.py`, `simplify_road.py`, `generate_traffic_lanes.py`, `generate_gates_signs.py`, `surfaces.py`,
+once more `generate_traffic_lanes.py` (the signs are obstacles), `generate_route.py` and `generate_paths.py`.
 
 ## Ground and river (first step)
 
@@ -514,8 +517,8 @@ The ground's colours come from `generate_ground_colour.py` (see above);
 the other colours are SDF materials (`models/*/model.sdf`).
 `ground_grid.npz` keeps the filled height grid and the masks.
 
-Checks: node elevations of `lanelet2_map_2026_12_03.osm` vs. ground: median −0.15 m,
-5–95 % −0.50 … +0.04 m (every node on the ground). A box dropped on the
+Checks: node elevations of `lanelet2_map_2026_12_28.osm` vs. ground: median −0.15 m,
+5–95 % −0.42 … +0.03 m (every node on the ground). A box dropped on the
 bridge rests on the deck at z ≈ 5.9 m.
 
 ![ground preview](docs/ground_preview.png)
@@ -539,7 +542,7 @@ scikit-image, triangle; quickjs for generate_slide_park.py, open3d for convert_l
 ```bash
 python3 campus_gyor_gz_description/scripts/generate_ground.py \
   /path/to/pointcloud_map_2026_07_20_only_ground.pcd \
-  --lanelet /path/to/lanelet2_map_2026_12_03.osm --preview /tmp/ground_preview.png
+  --lanelet /path/to/lanelet2_map_2026_12_28.osm --preview /tmp/ground_preview.png
 ```
 
 Heights outside the scanned area (≈ 68 % of the marked land) are

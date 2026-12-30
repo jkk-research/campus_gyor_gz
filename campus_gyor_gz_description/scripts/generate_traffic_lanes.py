@@ -14,7 +14,7 @@ Offline step, so the traffic node needs neither lanelet2 nor the .osm file.
   * left: 1 where the area OVERTAKE m to the left is road too, i.e. a stopped
     vehicle can be passed there
 
-Usage: generate_traffic_lanes.py /path/to/lanelet2_map_2026_12_03.osm [--plot lanes.png]
+Usage: generate_traffic_lanes.py /path/to/lanelet2_map_2026_12_28.osm [--plot lanes.png]
 """
 import argparse
 import heapq

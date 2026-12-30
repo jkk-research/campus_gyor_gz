@@ -19,7 +19,7 @@ changes by more than TOL; no textures, visual only (the ground has the collision
 
 The centre lines go to data/sidewalk_lines.json, for the people who walk there (generate_paths.py).
 
-  generate_sidewalks.py --pcd pointcloud_map_2026_07_20_only_ground.pcd --lanelet lanelet2_map_2026_12_03.osm
+  generate_sidewalks.py --pcd pointcloud_map_2026_07_20_only_ground.pcd --lanelet lanelet2_map_2026_12_28.osm
   generate_sidewalks.py --overpass answer.json    # data/footways.json anew, see QUERY
 """
 import argparse
@@ -612,7 +612,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--overpass", help="Overpass answer of QUERY: only writes data/footways.json")
     p.add_argument("--pcd", help="ground cloud with intensity (without it: OSM lines and default widths)")
-    p.add_argument("--lanelet", default=os.path.expanduser("~/.cache/campus_gyor_gz/lanelet2_map_2026_12_03.osm"))
+    p.add_argument("--lanelet", default=os.path.expanduser("~/.cache/campus_gyor_gz/lanelet2_map_2026_12_28.osm"))
     p.add_argument("--out-dir", default=os.path.join(MODELS, "campus_gyor_sidewalks"))
     p.add_argument("--lines", default=LINES, help="where the centre lines go")
     p.add_argument("--plot", help="overview PNG")

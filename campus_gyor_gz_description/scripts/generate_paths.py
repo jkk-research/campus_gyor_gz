@@ -18,7 +18,7 @@ If the map holds paths from an earlier run, the new ones take their place.
 
 Run it last: the heights come from the finished meshes.
 
-  generate_paths.py [--lanelet lanelet2_map_2026_12_03.osm] [--lanelet-out map_with_paths.osm] [--plot paths.png]
+  generate_paths.py [--lanelet lanelet2_map_2026_12_28.osm] [--lanelet-out map_with_paths.osm] [--plot paths.png]
 """
 import argparse
 import collections
@@ -954,7 +954,7 @@ def write_network(net, height, path):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--lines", default=LINES)
-    p.add_argument("--lanelet", default=os.path.expanduser("~/.cache/campus_gyor_gz/lanelet2_map_2026_12_03.osm"))
+    p.add_argument("--lanelet", default=os.path.expanduser("~/.cache/campus_gyor_gz/lanelet2_map_2026_12_28.osm"))
     p.add_argument("--out", help="network for the traffic (default: paths.json, but nothing with --lanelet-out)")
     p.add_argument("--lanelet-out", help="write the lanelet2 map with the paths in it")
     p.add_argument("--plot", help="overview PNG")

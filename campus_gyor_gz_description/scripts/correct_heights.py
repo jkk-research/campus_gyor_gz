@@ -15,7 +15,7 @@ things with a level base (STANDING) move as a whole and keep it at the lowest co
 the poses in MODELS_WITH_POSES. Run it last; a second run changes next to nothing.
 Afterwards: generate_gates_signs.py, surfaces.py, generate_traffic_lanes.py, generate_route.py.
 
-  correct_heights.py --lanelet lanelet2_map_2026_12_03.osm
+  correct_heights.py --lanelet lanelet2_map_2026_12_28.osm
 """
 import argparse
 import os

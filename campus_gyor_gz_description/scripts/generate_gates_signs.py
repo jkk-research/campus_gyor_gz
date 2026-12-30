@@ -8,7 +8,7 @@ static, no joint. Left out: the two gates in the doorways of the car park under 
 epulet (closed walls in the building model, no arm in the PCD).
 
 Signs, derived from the lanelet2 map:
-  * STOP: the traffic_sign lines of the map, with their position and height;
+  * STOP and give way: the traffic_sign lines of the map, with their position and height;
   * pedestrian crossing: at every crosswalk lanelet, for every direction of the road;
   * give way + roundabout: at the entries of the roundabouts (rings of traffic_lanes.json).
 They stand on the right of the road. Where the PCD shows a sign close by (the film reflects strongly), they
@@ -17,7 +17,7 @@ get its place. No speed limits: the lower speed_limit of a lanelet is mostly tha
 Low poly: arms are one striped bar, posts have four sides, signs are flat plates with the
 symbol as a few polygons in front. Visual + collision (posts, cabinets, arms).
 
-  generate_gates_signs.py --lanelet lanelet2_map_2026_12_03.osm --pcd pointcloud_map_2026_07_20.pcd
+  generate_gates_signs.py --lanelet lanelet2_map_2026_12_28.osm --pcd pointcloud_map_2026_07_20.pcd
 """
 import argparse
 import json
@@ -227,12 +227,12 @@ def crosswalks(osm):
     way = {w.get("id"): ([node[x.get("ref")] for x in w.findall("nd")], tags(w)) for w in root.findall("way")}
     walks = [cv2.convexHull(np.float32([p[:2] for x in r.findall("member") if x.get("type") == "way" for p in way[x.get("ref")][0]]))[:, 0]
              for r in root.findall("relation") if tags(r).get("subtype") == "crosswalk"]
-    stops = []
+    signs = []
     for r in root.findall("relation"):
         if tags(r).get("type") == "regulatory_element" and tags(r).get("subtype") == "traffic_sign":
-            m = {x.get("role"): np.array(way[x.get("ref")][0]) for x in r.findall("member")}
-            stops.append((m["refers"], m["ref_line"]))
-    return walks, stops
+            m = {x.get("role"): way[x.get("ref")] for x in r.findall("member")}
+            signs.append((np.array(m["refers"][0]), np.array(m["ref_line"][0]), m["refers"][1]["subtype"].split("_")[0]))
+    return walks, signs
 
 
 def main():
@@ -247,7 +247,7 @@ def main():
     cloud = Cloud(args.pcd, ground)
     LL = read_lanelets(args.lanelet)
     ring = {int(k) for k, v in json.load(open(args.lanes))["lanes"].items() if v["ring"]}
-    walks, stops = crosswalks(args.lanelet)
+    walks, signs = crosswalks(args.lanelet)
     road = Road([v["poly"] for v in LL.values()])
     begin = {}
     for k, v in LL.items():
@@ -295,7 +295,7 @@ def main():
                 return
         print(f"  no room for {kinds} at lanelet {k}")
 
-    for plate, line in stops:
+    for plate, line, kind in signs:
         c, q = plate[:, :2].mean(0), line[:, :2]
         k = min(LL, key=lambda i: np.hypot(*(np.r_[Line(LL[i]["L"]).at(Line(LL[i]["L"]).project(q.mean(0))), Line(LL[i]["R"]).at(Line(LL[i]["R"]).project(q.mean(0)))].reshape(2, 2).mean(0) - q.mean(0))))
         R = LL[k]["R"]
@@ -303,7 +303,7 @@ def main():
         run = R[min(i + 1, len(R) - 1)] - R[max(i - 1, 0)]
         n = np.array([-(q[1] - q[0])[1], (q[1] - q[0])[0]])
         n = n if n @ run > 0 else -n
-        placed.append((("stop",), *c, np.arctan2(n[1], n[0]), float(plate[:, 2].mean()) - height(*c), False))
+        placed.append(((kind,), *c, np.arctan2(n[1], n[0]), float(plate[:, 2].mean()) - height(*c), False))
     for k, v in LL.items():
         if k not in ring and any(j in ring for j in follow[k]):
             put(("yield", "roundabout"), k, Line(v["R"]).length - 0.5, 8.0)

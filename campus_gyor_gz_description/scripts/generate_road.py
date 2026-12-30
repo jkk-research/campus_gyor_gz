@@ -16,6 +16,7 @@ RViz): this script starts its node on the given .osm, takes the latched
     triangles, buffered, re-triangulated), so it covers the simulator's road
     painted on the ground below it, which is a little off the lanelets
   * it is left out where the ramp in front of Igazgatasi epulet begins
+  * the outlines of the parking areas end at the lanelets that lead into them
   * one mesh per colour, colours are set in the SDF
 
 Input: --osm (needs a sourced ROS 2 environment with lanelet2_rviz2 and working
@@ -294,6 +295,8 @@ def main():
     area = outline.buffer(-args.edge_margin)
     import shapely      # the ground is sunk below the ramp of Igazgatasi epulet: the road ends beside it
     area = area.difference(shapely.unary_union(shapely.polygons([RAMP])))
+    lanes = shapely.polygons(layers["road"][0])
+    beside = area.difference(shapely.unary_union(lanes[shapely.area(lanes) > 1e-6]))
     groups = {}
     for ns, (T, C) in layers.items():
         if ns == "road" and args.widen > 0:
@@ -301,7 +304,11 @@ def main():
             T, C = widen(T, C, args.widen)
             log(f"  road: widened by {args.widen} m, {n0} -> {len(T)} triangles")
         n0 = len(T)
-        T, C = clip(T, C, area)
+        if ns == "parking":
+            line = np.array([material_of(ns, c) == "white" for c in C])
+            T, C = (np.concatenate(q) for q in zip(clip(T[~line], C[~line], area), clip(T[line], C[line], beside)))
+        else:
+            T, C = clip(T, C, area)
         log(f"  {ns}: clipped {args.edge_margin} m inside the ground outline, {n0} -> {len(T)} triangles")
         T, C = subdivide(T, C, args.max_edge)
         z = np.ma.filled(ground(T[..., 0].ravel(), T[..., 1].ravel()), np.nan).reshape(-1, 3)

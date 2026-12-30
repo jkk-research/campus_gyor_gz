@@ -15,10 +15,10 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 DEFAULT_OSM_URL = (
     'https://raw.githubusercontent.com/jkk-research/lanelet2_maps/'
-    'refs/heads/main/GyorUni/lanelet2_map_2026_12_03.osm'
+    'refs/heads/main/GyorUni/lanelet2_map_2026_12_28.osm'
 )
 DEFAULT_OSM_PATH = os.path.join(
-    os.path.expanduser('~'), '.cache', 'campus_gyor_gz', 'lanelet2_map_2026_12_03.osm'
+    os.path.expanduser('~'), '.cache', 'campus_gyor_gz', 'lanelet2_map_2026_12_28.osm'
 )
 
 
